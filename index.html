@@ -971,10 +971,16 @@ async function callGemini(payload, retries = 3) {
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (res.status === 429 && i < retries) { await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i))); continue; }
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) {
+        let detail = '';
+        try { const errJson = await res.json(); detail = errJson?.error?.message || ''; } catch {}
+        const err = new Error(`HTTP ${res.status}${detail ? ': ' + detail : ''}`);
+        err.status = res.status;
+        throw err;
+      }
       return await res.json();
     } catch (e) {
-      if (i === retries) throw e;
+      if (e.status === 400 || e.status === 401 || e.status === 403 || i === retries) throw e;
       await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i)));
     }
   }
@@ -1009,7 +1015,14 @@ async function analyzeLabelsWithAI(frontB64, backB64, manualHint = '') {
 ${S.set.taste ? `취향: ${S.set.taste}` : ''}
 JSON 형식:
 {"name":"","producer":"","vintage":"","type":"red|white|rose|sparkling|orange|dessert|fortified","country":"","region":"","subregion":"","appellation":"","classification":"","grapes":"","abv":"","volume":"750","drinkFrom":2024,"drinkTo":2032,"windowNote":"","oneLiner":"50자 내외 한줄평","stars":4.5,"stories":{"maker":"와인메이커 & 도멘 이야기 2~3문장","anecdote":"유명한 일화 & 비하인드 2~3문장","label":"이름·라벨의 유래 1~2문장","tableTalk":"술자리 1분 브리핑 멘트 2~3문장"},"tech":{"wholeCluster":"","newOak":"","elevage":"","ferment":"","other":""},"handling":{"temp":"","decant":"","glass":"","tip":""},"pairing":"어울리는 음식","vivino":{"rating":4.3,"count":1000},"reviews":["리뷰요약1","리뷰요약2"],"critics":[{"src":"RP","score":"94"}],"wsPrice":{"avg":120,"cur":"USD"}}`;
-  const r2 = await callGemini({ contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }] });
+  let r2 = null;
+  try {
+    r2 = await callGemini({ contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }] }, 1);
+  } catch {
+    try {
+      r2 = await callGemini({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }, 1);
+    } catch {}
+  }
   const t2 = r2?.candidates?.[0]?.content?.parts?.[0]?.text;
   let enriched = {};
   if (t2) { try { enriched = parseJsonLoose(t2); } catch {} }
@@ -1412,7 +1425,11 @@ function openScanSheet(editWineId = null, presetSlot = '', presetVault = '') {
         aiData = { ...aiData, ...res };
         toast('AI 와인·스토리 분석이 완료되었습니다.');
       } catch (err) {
-        toast(err.message === 'NO_API_KEY' ? '⚙️ 설정에서 Gemini API 키를 입력해 주세요.' : 'AI 분석에 실패했습니다.');
+        const msg = String(err?.message || '');
+        if (msg === 'NO_API_KEY') toast('⚙️ 설정에서 Gemini API 키를 입력해 주세요.');
+        else if (msg.includes('API key') || msg.includes('HTTP 400') || msg.includes('HTTP 403')) toast('Gemini API 키가 올바르지 않거나 권한이 없습니다. 설정에서 키를 확인해 주세요.');
+        else if (msg.includes('HTTP 429')) toast('무료 API 호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.');
+        else toast(`AI 분석 실패 (${msg || '네트워크 오류'})`);
       } finally { analyzing = false; renderScan(); }
     } else if (act === 'store' || act === 'storeAndNote') {
       syncDraftFromDom();
