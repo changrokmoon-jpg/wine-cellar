@@ -5,38 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2b0710">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="나의 와인 셀러">
-<meta name="mobile-web-app-capable" content="yes">
-<title>나의 와인 셀러 · 삼성 인피니트 2대</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
-/* =========================================================
-   디자인 토큰 — 클라렛 나이트(#2b0710) + 삼성 인피니트 다크 차콜 & 오크
-   ========================================================= */
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#ffffff, #120a0d);
-  --ink: light-dark(#1f1416, #f3e9eb);
-  --mut: light-dark(#6c5d62, #ab9aa0);
-  --line: light-dark(#ebe2e4, #30202a);
-  --soft: light-dark(#f7f1f2, #1b1015);
-  --card: light-dark(#ffffff, #170d11);
-  --wine: light-dark(#7b1733, #e0698a);
-  --wink: light-dark(#ffffff, #1a0509);
-  --winebg: light-dark(#f7eaee, #2a1219);
-  --band: #2b0710;
-  --bink: #f8ecef;
-  --bmut: #c9b5bc;
-  --brass: #e0b257;
-  --gold: light-dark(#9a6a12, #e7bd63);
-  --ok: light-dark(#22744a, #6fd39b);
-  --okink: light-dark(#ffffff, #0b2015);
-  --warn: light-dark(#b3432c, #f0866a);
-  --focus: light-dark(#1f5fd1, #8fb5ff);
+async function callGemini(payload, retries = 2) {
+  const pwaKey = (loadPwaCfg().geminiApiKey || '').trim();
+  const models = isCanvasEnv
+    ? ['gemini-3-flash-preview']
+    : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const key = isCanvasEnv ? '' : pwaKey;
+  if (!isCanvasEnv && !key) throw new Error('NO_API_KEY');
+
+  let lastErr = new Error('요청 실패');
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+    for (let i = 0; i <= retries; i++) {
+      try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.status === 429 && i < retries) { await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i))); continue; }
+        if (!res.ok) {
+          let detail = '';
+          try { const errJson = await res.json(); detail = errJson?.error?.message || ''; } catch {}
+          const err = new Error(`HTTP ${res.status}${detail ? ': ' + detail : ''}`);
+          err.status = res.status;
+          throw err;
+        }
+        return await res.json();
+      } catch (e) {
+        lastErr = e;
+        if (e.status === 400 || e.status === 401 || e.status === 403) throw e;
+        if (e.status === 404 || i === retries) break;
+        await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i)));
+      }
+    }
+  }
+  throw lastErr;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -1069,9 +1069,9 @@ function resizeImage(file, maxDim = 900, quality = 0.8) {
    5. UI 헬퍼 & 삼성 인피니트 2대 도면 렌더러
    ========================================================= */
 let toastT = 0;
-function toast(msg) {
+function toast(msg, ms = 4500) {
   const el = $('#toast'); el.textContent = msg; el.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2800);
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms);
 }
 function ask(msg, okText = '확인', danger = false) {
   return new Promise(res => {
@@ -1427,9 +1427,9 @@ function openScanSheet(editWineId = null, presetSlot = '', presetVault = '') {
       } catch (err) {
         const msg = String(err?.message || '');
         if (msg === 'NO_API_KEY') toast('⚙️ 설정에서 Gemini API 키를 입력해 주세요.');
-        else if (msg.includes('API key') || msg.includes('HTTP 400') || msg.includes('HTTP 403')) toast('Gemini API 키가 올바르지 않거나 권한이 없습니다. 설정에서 키를 확인해 주세요.');
-        else if (msg.includes('HTTP 429')) toast('무료 API 호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.');
-        else toast(`AI 분석 실패 (${msg || '네트워크 오류'})`);
+        else if (msg.includes('API key not valid') || msg.includes('HTTP 401') || msg.includes('HTTP 403')) toast(`API 키 오류: ${msg}`, 6500);
+        else if (msg.includes('HTTP 429')) toast('무료 API 호출 한도에 도달했습니다. 1분 후 다시 시도해 주세요.', 6500);
+        else toast(`AI 분석 실패: ${msg || '네트워크 오류'}`, 6500);
       } finally { analyzing = false; renderScan(); }
     } else if (act === 'store' || act === 'storeAndNote') {
       syncDraftFromDom();
