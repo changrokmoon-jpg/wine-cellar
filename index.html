@@ -770,25 +770,26 @@ function parseFirebaseInput(text) {
   if (startIdx < 0 || endIdx <= startIdx) throw new Error('중괄호 { ... } 형태의 설정을 찾을 수 없습니다.');
   const block = s.slice(startIdx, endIdx + 1);
   try { return JSON.parse(block); } catch {}
-  // 문자열 리터럴("..." 또는 '...')을 임시 토큰으로 보호한 뒤 키와 후행 쉼표만 정리
+
+  // 문자열 리터럴("..." 또는 '...')을 통째로 보호하여 내부 콜론(:)이나 슬래시(//)가 변형되지 않게 합니다.
   const strings = [];
-  const protectedBlock = block.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, (m) => {
-    const token = `__STR_${strings.length}__`;
-    strings.push(m);
-    return token;
+  const protectedBlock = block.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, (match) => {
+    const idx = strings.length;
+    if (match.startsWith("'")) {
+      strings.push('"' + match.slice(1, -1).replace(/"/g, '\\"') + '"');
+    } else {
+      strings.push(match);
+    }
+    return `@@STR_${idx}@@`;
   });
+
   const cleaned = protectedBlock
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/[^\n]*/g, '')
-    .replace(/([a-zA-Z0-9_]+)\s*:/g, '"$1":')
+    .replace(/([a-zA-Z0-9_$]+)\s*:/g, '"$1":')
     .replace(/,\s*([}\]])/g, '$1');
-  const restored = cleaned.replace(/__STR_(\d+)__/g, (_, idx) => {
-    const rawStr = strings[Number(idx)];
-    if (rawStr.startsWith("'")) {
-      return '"' + rawStr.slice(1, -1).replace(/"/g, '\\"') + '"';
-    }
-    return rawStr;
-  });
+
+  const restored = cleaned.replace(/@@STR_(\d+)@@/g, (_, idx) => strings[Number(idx)] ?? '""');
   const parsed = JSON.parse(restored);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('올바른 Firebase 설정 객체가 아닙니다.');
