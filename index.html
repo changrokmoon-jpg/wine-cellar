@@ -759,17 +759,24 @@ function parseFirebaseInput(text) {
   const s = String(text || '').trim();
   if (!s) return null;
   try { return JSON.parse(s); } catch {}
-  // JS 스니펫(const firebaseConfig = { apiKey: "...", ... }) 파싱
-  const m = s.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error('JSON 형식이 아닙니다.');
-  const fixed = m[0]
-    .replace(/\/\/.*$/gm, '')
+  // const firebaseConfig = { ... }; 또는 <script> 스니펫에서 { ... } 블록만 추출
+  const startIdx = s.indexOf('{');
+  const endIdx = s.lastIndexOf('}');
+  if (startIdx < 0 || endIdx <= startIdx) throw new Error('JSON 형식이 아닙니다.');
+  const block = s.slice(startIdx, endIdx + 1);
+  try { return JSON.parse(block); } catch {}
+  const fixed = block
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1')
     .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
     .replace(/'/g, '"')
-    .replace(/,\s*}/g, '}');
-  return JSON.parse(fixed);
+    .replace(/,\s*([}\]])/g, '$1');
+  const parsed = JSON.parse(fixed);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('객체 형식이 아닙니다.');
+  }
+  return parsed;
 }
-
 const DEF_SET = { taste: '', theme: 'system', unitNames: { L: '좌측 셀러', R: '우측 셀러' }, shops: [...DEF_SHOPS] };
 const freshF = () => ({ types: [], wins: [], units: [], shops: [] });
 const S = {
