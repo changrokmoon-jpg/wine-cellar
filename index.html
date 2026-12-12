@@ -753,27 +753,45 @@ function loadPwaCfg() {
   } catch { return { geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01' }; }
 }
 function savePwaCfg(cfg) {
-  try { localStorage.setItem(PWA_CFG_KEY, JSON.stringify(cfg)); } catch {}
+  try {
+    localStorage.setItem(PWA_CFG_KEY, JSON.stringify(cfg));
+    return true;
+  } catch {
+    window.__WINE_PWA_CFG__ = cfg;
+    return false;
+  }
 }
 function parseFirebaseInput(text) {
   const s = String(text || '').trim();
   if (!s) return null;
   try { return JSON.parse(s); } catch {}
-  // const firebaseConfig = { ... }; 또는 <script> 스니펫에서 { ... } 블록만 추출
   const startIdx = s.indexOf('{');
   const endIdx = s.lastIndexOf('}');
-  if (startIdx < 0 || endIdx <= startIdx) throw new Error('JSON 형식이 아닙니다.');
+  if (startIdx < 0 || endIdx <= startIdx) throw new Error('중괄호 { ... } 형태의 설정을 찾을 수 없습니다.');
   const block = s.slice(startIdx, endIdx + 1);
   try { return JSON.parse(block); } catch {}
-  const fixed = block
+  // 문자열 리터럴("..." 또는 '...')을 임시 토큰으로 보호한 뒤 키와 후행 쉼표만 정리
+  const strings = [];
+  const protectedBlock = block.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, (m) => {
+    const token = `__STR_${strings.length}__`;
+    strings.push(m);
+    return token;
+  });
+  const cleaned = protectedBlock
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/.*$/gm, '$1')
-    .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
-    .replace(/'/g, '"')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/([a-zA-Z0-9_]+)\s*:/g, '"$1":')
     .replace(/,\s*([}\]])/g, '$1');
-  const parsed = JSON.parse(fixed);
+  const restored = cleaned.replace(/__STR_(\d+)__/g, (_, idx) => {
+    const rawStr = strings[Number(idx)];
+    if (rawStr.startsWith("'")) {
+      return '"' + rawStr.slice(1, -1).replace(/"/g, '\\"') + '"';
+    }
+    return rawStr;
+  });
+  const parsed = JSON.parse(restored);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('객체 형식이 아닙니다.');
+    throw new Error('올바른 Firebase 설정 객체가 아닙니다.');
   }
   return parsed;
 }
@@ -827,7 +845,7 @@ async function initSync() {
   if (fbApp) { try { await deleteApp(fbApp); } catch {} fbApp = null; db = null; auth = null; }
 
   const pwaCfg = loadPwaCfg();
-  const fbCfg = isCanvasEnv ? JSON.parse(__firebase_config) : pwaCfg.firebaseConfig;
+  const fbCfg = isCanvasEnv ? JSON.parse(__firebase_config) : (window.__WINE_PWA_CFG__ || pwaCfg.firebaseConfig);
 
   if (!fbCfg || !fbCfg.projectId) {
     S.syncMode = 'local';
@@ -1886,18 +1904,32 @@ function openSettingsSheet() {
     if (act === 'installPwa' && deferredInstallPrompt) {
       deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; refreshSheets();
     } else if (act === 'savePwa') {
+      const fbRaw = $('#p_fb', s.el).value.trim();
+      let fbObj = null;
       try {
-        const fbRaw = $('#p_fb', s.el).value.trim();
-        const fbObj = fbRaw ? parseFirebaseInput(fbRaw) : null;
-        const nextCfg = {
-          cellarCode: ($('#p_code', s.el).value.trim() || 'home-cellar-01').replace(/[^a-zA-Z0-9_-]/g, ''),
-          geminiApiKey: $('#p_gkey', s.el).value.trim(),
-          firebaseConfig: fbObj
-        };
-        savePwaCfg(nextCfg);
+        fbObj = fbRaw ? parseFirebaseInput(fbRaw) : null;
+      } catch (err) {
+        toast('Firebase 설정 형식을 확인해 주세요: ' + (err.message || ''));
+        return;
+      }
+      if (fbRaw && (!fbObj || !fbObj.projectId)) {
+        toast('Firebase 설정에 projectId가 없습니다. const firebaseConfig = { ... } 전체를 붙여넣어 주세요.');
+        return;
+      }
+      const nextCfg = {
+        cellarCode: ($('#p_code', s.el).value.trim() || 'home-cellar-01').replace(/[^a-zA-Z0-9_-]/g, ''),
+        geminiApiKey: $('#p_gkey', s.el).value.trim(),
+        firebaseConfig: fbObj
+      };
+      const savedDisk = savePwaCfg(nextCfg);
+      try {
         await initSync();
-        toast('연결 설정을 저장하고 동기화를 시작했습니다.');
-      } catch { toast('Firebase 설정 형식을 확인해 주세요.'); }
+        toast(savedDisk
+          ? '연결 설정을 저장하고 동기화를 시작했습니다.'
+          : '브라우저 저장소 제한으로 현재 세션에 적용되었습니다.');
+      } catch {
+        toast('설정은 저장되었으나 Firebase 연결을 다시 확인해 주세요.');
+      }
     } else if (act === 'copyCfg') {
       const code = btoa(unescape(encodeURIComponent(JSON.stringify(loadPwaCfg()))));
       if (copyToClipboard(code)) toast('설정 코드를 복사했습니다! 다른 스마트폰에서 붙여넣기 하세요.');
