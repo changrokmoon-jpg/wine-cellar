@@ -1667,6 +1667,20 @@ function renderStatsView() {
     .sort((a, b) => (a[0] === '미입력' ? 1 : b[0] === '미입력' ? -1 : b[1].n - a[1].n))
     .slice(0, 12);
 
+  const vintageMap = new Map();
+  active.forEach(w => {
+    const qty = +w.qty || 0;
+    const rawV = String(w.vintage || '').trim().toUpperCase();
+    const m = rawV.match(/(19|20)\d{2}/);
+    const key = m ? m[0] : (rawV === 'NV' || rawV === 'N/V' ? 'NV' : '미입력');
+    vintageMap.set(key, (vintageMap.get(key) || 0) + qty);
+  });
+  const byVintage = [...vintageMap.entries()].sort((a, b) => {
+    const na = /^\d{4}$/.test(a[0]) ? Number(a[0]) : (a[0] === 'NV' ? 9998 : 9999);
+    const nb = /^\d{4}$/.test(b[0]) ? Number(b[0]) : (b[0] === 'NV' ? 9998 : 9999);
+    return na - nb;
+  });
+
   const winCnt = { now: 0, young: 0, past: 0, none: 0 };
   active.forEach(w => { winCnt[winStatus(w)] += (+w.qty || 0); });
   const totSafe = Math.max(totalB, 1);
@@ -1717,6 +1731,17 @@ function renderStatsView() {
         ${byCountry.length ? byCountry.map(([k, n]) => `<div class="br">
           <div class="bl"><span>${esc(k)}</span></div>
           <div class="bt"><i class="bf" style="width:${n / totSafe * 100}%"></i></div>
+          <b>${n}병</b>
+        </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
+      </div>
+    </div>
+
+    <div class="chart">
+      <h3>빈티지별 분포 <small class="mut" style="font-weight:400">(연도순)</small></h3>
+      <div class="bars">
+        ${byVintage.length ? byVintage.map(([v, n]) => `<div class="br">
+          <div class="bl"><span>${esc(v === 'NV' ? 'NV (논빈티지)' : v)}</span></div>
+          <div class="bt"><i class="bf" style="width:${n / totSafe * 100}%;background:${v === 'NV' ? 'var(--brass)' : 'var(--wine)'}"></i></div>
           <b>${n}병</b>
         </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
       </div>
