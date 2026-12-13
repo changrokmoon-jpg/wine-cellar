@@ -350,6 +350,7 @@ select { height: 40px; border: 1px solid var(--line); border-radius: 10px; backg
 .tags i.v-drunk { background: color-mix(in srgb, var(--wine) 14%, transparent); color: var(--wine); }
 .tags i.v-wish { background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold); }
 .loc-jump { background: var(--winebg); color: var(--wine); font-weight: 600; cursor: pointer; }
+.loc-need { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); font-weight: 700; cursor: pointer; border: 1px dashed currentColor; border-radius: 6px; font-size: 11.5px; padding: 1px 7px; }
 .vv { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 46px; padding-bottom: 28px; }
 .vv b { font-size: 18px; line-height: 1.05; font-weight: 700; }
 .vv b.none { color: var(--mut); font-weight: 500; }
@@ -731,14 +732,47 @@ function buildSlotMap() {
   }
   return map;
 }
+function getAllAllSlotIds() {
+  const list = [];
+  for (const u of ['L', 'R']) {
+    for (const z of getUnitZones()) {
+      for (const sh of z.shelves) {
+        if (sh.kind === 'zig') {
+          for (const row of ['F', 'B']) {
+            const max = row === 'F' ? 3 : 4;
+            for (let i = 1; i <= max; i++) list.push(`${u}:${sh.id}-${row}-${i}`);
+          }
+        } else if (sh.kind === 'pyramid') {
+          for (const tr of sh.tiers) {
+            for (let i = 1; i <= tr.cols; i++) list.push(`${u}:B-T${tr.t}-${i}`);
+          }
+        }
+      }
+    }
+  }
+  return list;
+}
+function findFreeSlots(count, excludeWineId = '') {
+  const occupied = new Set();
+  for (const w of S.wines) {
+    if (w.id === excludeWineId) continue;
+    if ((w.vault || 'cellar') !== 'cellar' || !(+w.qty > 0)) continue;
+    for (const sid of (w.slots || [])) occupied.add(normSlot(sid));
+  }
+  const free = [];
+  for (const sid of getAllAllSlotIds()) {
+    if (!occupied.has(sid)) free.push(sid);
+    if (free.length >= count) break;
+  }
+  return free;
+}
 
-/* WSET Level 3 SAT & 용어 사전 */
 const SAT = [
   { sec: '외관', items: [
-    { k: 'clarity', t: '투명도', o: ['맑음', '탁함'] },
-    { k: 'aInt', t: '강도', o: ['옅음', '중간', '짙음'] },
-    { k: 'color', t: '색상' },
-    { k: 'aOther', t: '기타 관찰', text: true, ph: '눈물(레그), 침전물, 기포 등' }
+    { k: 'clarity', t: '맑기', o: ['맑음', '탁함'] },
+    { k: 'intensity', t: '강도', o: ['옅음', '중간', '짙음'] },
+    { k: 'color', t: '색상', o: [] },
+    { k: 'obs', t: '기타 관찰', text: true, ph: '예: 림 변색, 기포, 눈물' }
   ]},
   { sec: '노즈', items: [
     { k: 'cond', t: '상태', o: ['깨끗함', '결함 의심'] },
@@ -1485,6 +1519,7 @@ function renderCellarView() {
                 ${w.owner && v !== 'cellar' ? `<span class="mem-badge">👤 ${esc(w.owner)}</span>` : ''}
                 ${st !== 'none' ? `<i class="st-${st}">${esc(ST[st])}</i>` : ''}
                 ${(w.slots || []).slice(0, 2).map(s => `<span class="loc-jump" data-jump="${esc(normSlot(s))}">${esc(formatSlot(s))}</span>`).join('')}
+                ${v === 'cellar' && !(w.slots || []).length ? `<span class="loc-need" data-assignslot="${esc(w.id)}">📍 위치 지정 필요</span>` : ''}
               </div>
             </div>
             <div class="vv">
@@ -1836,11 +1871,16 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
         <div class="g2">
           <label class="fl"><span class="lb">보유 병수</span><input type="number" min="1" max="50" id="fQty" value="${esc(form.qty || 1)}"></label>
           <div class="fl"><span class="lb">배치된 칸</span>
-            <button type="button" class="btn sm full" id="btnPickSlots">${ICON.pin}<span>칸 선택 (${(form.slots || []).length}개)</span></button>
+            <div class="row gap">
+              <button type="button" class="btn sm" style="flex:1" id="btnPickSlots">${ICON.pin}<span>칸 선택 (${(form.slots || []).length})</span></button>
+              <button type="button" class="btn sm" id="btnAutoSlot" title="비어 있는 가까운 칸 자동 배정">✨ 자동</button>
+            </div>
           </div>
         </div>
         <div class="chips" id="pickedChips">
-          ${(form.slots || []).map(s => `<span class="chip on">${esc(formatSlot(s))}</span>`).join('')}
+          ${(form.slots || []).length
+            ? (form.slots || []).map(s => `<span class="chip on">${esc(formatSlot(s))}</span>`).join('')
+            : `<span class="hint" style="margin:0;color:var(--warn)">⚠️ 아직 셀러 칸이 선택되지 않았습니다. 저장 시 위치 선택 창을 바로 띄울 수 있습니다.</span>`}
         </div>
       </div>
     </div>
@@ -1885,6 +1925,13 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     };
   });
 
+  $$('#fOwners .pill', sh).forEach(b => {
+    b.onclick = () => {
+      form.owner = b.dataset.ow;
+      $$('#fOwners .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+  });
+
   $$('#vPick button', sh).forEach(b => {
     b.onclick = () => {
       form.vault = b.dataset.v;
@@ -1893,12 +1940,24 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     };
   });
 
-  $$('#fOwners .pill', sh).forEach(b => {
-    b.onclick = () => {
-      form.owner = b.dataset.ow;
-      $$('#fOwners .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
-    };
-  });
+  const refreshPickedSlotsUi = () => {
+    $('#btnPickSlots span', sh).textContent = `칸 선택 (${(form.slots || []).length})`;
+    $('#pickedChips', sh).innerHTML = (form.slots || []).length
+      ? (form.slots || []).map(s => `<span class="chip on">${esc(formatSlot(s))}</span>`).join('')
+      : `<span class="hint" style="margin:0;color:var(--warn)">⚠️ 아직 셀러 칸이 선택되지 않았습니다. 저장 시 위치 선택 창을 바로 띄울 수 있습니다.</span>`;
+  };
+
+  $('#btnAutoSlot', sh).onclick = () => {
+    const qty = Math.max(1, parseInt($('#fQty', sh).value, 10) || 1);
+    const needed = Math.max(0, qty - (form.slots || []).length);
+    if (needed === 0) { toast('이미 보유 병수만큼 칸이 지정되어 있습니다.'); return; }
+    const existing = new Set((form.slots || []).map(normSlot));
+    const candidates = findFreeSlots(qty + 10, form.id).filter(s => !existing.has(s)).slice(0, needed);
+    if (!candidates.length) { toast('비어 있는 셀러 칸이 없습니다.'); return; }
+    form.slots = [...(form.slots || []).map(normSlot), ...candidates];
+    refreshPickedSlotsUi();
+    toast(`✨ 빈 칸 ${candidates.length}곳을 자동 배정했습니다.`);
+  };
 
   $('#btnPickSlots', sh).onclick = () => {
     const qty = Math.max(1, parseInt($('#fQty', sh).value, 10) || 1);
@@ -1908,8 +1967,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       initialSlots: form.slots || [],
       onDone: (slots) => {
         form.slots = slots;
-        $('#btnPickSlots span', sh).textContent = `칸 선택 (${slots.length}개)`;
-        $('#pickedChips', sh).innerHTML = slots.map(s => `<span class="chip on">${esc(formatSlot(s))}</span>`).join('');
+        refreshPickedSlotsUi();
       }
     });
   };
@@ -1937,10 +1995,10 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       if (res.country) $('#fCountry', sh).value = res.country;
       if (res.region) $('#fRegion', sh).value = res.region;
       if (res.grapes) $('#fGrapes', sh).value = res.grapes;
-      if (res.abv) $('#fAbv', sh).value = res.abv;
-      if (res.marketPrice && !$('#fMkt', sh).value) $('#fMkt', sh).value = res.marketPrice;
+      if (res.abv != null) $('#fAbv', sh).value = res.abv;
       if (res.winFrom) $('#fWin1', sh).value = res.winFrom;
       if (res.winTo) $('#fWin2', sh).value = res.winTo;
+      if (res.marketPrice) $('#fMkt', sh).value = res.marketPrice;
       if (res.vivino) $('#fViv', sh).value = res.vivino;
       if (res.ws) $('#fWs', sh).value = res.ws;
       if (res.rp) $('#fRp', sh).value = res.rp;
@@ -1949,24 +2007,22 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       if (res.anecdote) $('#fAnec', sh).value = res.anecdote;
       if (res.labelStory) $('#fLblStory', sh).value = res.labelStory;
       if (res.pairing) $('#fPair', sh).value = res.pairing;
-      if (res.serveTemp || res.decanting) {
-        $('#fServe', sh).value = [res.serveTemp, res.decanting].filter(Boolean).join(' / ');
+      const srv = [res.serveTemp, res.decanting].filter(Boolean).join(' / ');
+      if (srv) $('#fServe', sh).value = srv;
+      aiBox.innerHTML = `✨ AI 분석이 완료되었습니다. 아래 내용을 확인한 뒤 <b>저장하기</b>를 눌러 주세요.`;
+    } catch (e) {
+      if (e.message === 'NO_API_KEY') {
+        aiBox.innerHTML = `⚠️ 상단 우측 <b>⚙️ 설정</b>에서 <b>Google AI Studio Gemini API Key</b>를 먼저 입력해 주세요.`;
+      } else {
+        aiBox.innerHTML = `⚠️ AI 분석 실패: ${esc(e.message)}`;
       }
-      aiBox.innerHTML = `✅ AI 분석이 완료되었습니다. 아래 내용을 확인하신 뒤 저장해 주세요!`;
-    } catch (err) {
-      const msg = err?.message === 'NO_API_KEY'
-        ? '상단 ⚙️ 설정에서 Google AI Studio Gemini API Key를 먼저 입력해 주세요.'
-        : (err?.message || '알 수 없는 오류');
-      aiBox.innerHTML = `⚠️ <b>AI 분석 오류:</b> ${esc(msg)}`;
-      toast(`AI 분석 실패: ${msg}`, 5000);
     } finally {
       $('#btnAi', sh).disabled = false;
     }
   };
 
-  $('#btnSaveWine', sh).onclick = async () => {
+  const commitSaveWine = async () => {
     const name = $('#fName', sh).value.trim();
-    if (!name) { toast('와인 풀네임을 입력해 주세요.'); return; }
     const vMode = form.vault || 'cellar';
     const qtyVal = vMode === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0;
     const saved = {
@@ -2003,6 +2059,35 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     await saveDoc('wines', saved);
     toast(isEdit ? '와인 정보를 수정했습니다.' : '새 와인을 저장했습니다!');
     close();
+  };
+
+  $('#btnSaveWine', sh).onclick = async () => {
+    const name = $('#fName', sh).value.trim();
+    if (!name) { toast('와인 풀네임을 입력해 주세요.'); return; }
+    const vMode = form.vault || 'cellar';
+    const qtyVal = vMode === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0;
+    const curSlots = (form.slots || []).length;
+
+    if (vMode === 'cellar' && curSlots < qtyVal) {
+      const msg = curSlots === 0
+        ? `아직 셀러 보관 위치(칸)를 선택하지 않았습니다.\n지금 칸을 선택할까요?`
+        : `보유 병수(${qtyVal}병)보다 선택된 칸(${curSlots}칸)이 적습니다.\n지금 나머지 칸을 선택할까요?`;
+      const pickNow = await confirmDlg(msg, '지금 칸 선택');
+      if (pickNow) {
+        openSlotPicker({
+          wineId: form.id,
+          maxQty: qtyVal,
+          initialSlots: form.slots || [],
+          onDone: async (slots) => {
+            form.slots = slots;
+            refreshPickedSlotsUi();
+            await commitSaveWine();
+          }
+        });
+        return;
+      }
+    }
+    await commitSaveWine();
   };
 }
 
@@ -2580,13 +2665,44 @@ async function moveWineSlot(fromRaw, toRaw) {
 }
 
 /* =========================================================
-   8. 전역 이벤트 위임 & 초기화
+   8. 전역 이벤트 위임 & 초기화 (자석 흡착 드래그 & 드롭)
    ========================================================= */
 let dragSrcSlot = '';
+let dragTargetSlot = '';
 let touchDragSrc = '';
 let touchDragOver = '';
 let touchHoldTimer = null;
 let touchGhostEl = null;
+
+function findNearestSlot(clientX, clientY, excludeSlot = '') {
+  const cab = document.elementFromPoint(clientX, clientY)?.closest('.inf-cab');
+  if (!cab) return '';
+  const slots = $$('[data-slot]', cab);
+  let best = '';
+  let bestDist = Infinity;
+  for (const el of slots) {
+    const sid = el.dataset.slot;
+    if (!sid || sid === excludeSlot) continue;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dist = Math.hypot(clientX - cx, clientY - cy);
+    if (dist < bestDist && dist <= 56) {
+      bestDist = dist;
+      best = sid;
+    }
+  }
+  return best;
+}
+
+function highlightDropTarget(sid) {
+  $$('.slot-btn.drop-over').forEach(el => {
+    if (el.dataset.slot !== sid) el.classList.remove('drop-over');
+  });
+  if (!sid) return;
+  const targetEl = $(`.inf-cab [data-slot="${CSS.escape(sid)}"]`);
+  if (targetEl) targetEl.classList.add('drop-over');
+}
 
 function cleanupTouchDrag() {
   clearTimeout(touchHoldTimer);
@@ -2601,6 +2717,7 @@ document.addEventListener('dragstart', e => {
   const btn = e.target.closest('.inf-cab [data-slot].occ');
   if (!btn) return;
   dragSrcSlot = btn.dataset.slot;
+  dragTargetSlot = '';
   btn.classList.add('dragging');
   if (e.dataTransfer) {
     e.dataTransfer.effectAllowed = 'move';
@@ -2609,36 +2726,36 @@ document.addEventListener('dragstart', e => {
 });
 
 document.addEventListener('dragover', e => {
-  const btn = e.target.closest('.inf-cab [data-slot]');
-  if (!btn || !dragSrcSlot) return;
+  if (!dragSrcSlot) return;
+  const inCab = e.target.closest('.inf-cab');
+  if (!inCab) return;
   e.preventDefault();
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-  $$('.slot-btn.drop-over').forEach(el => { if (el !== btn) el.classList.remove('drop-over'); });
-  if (btn.dataset.slot !== dragSrcSlot) btn.classList.add('drop-over');
-});
-
-document.addEventListener('dragleave', e => {
-  const btn = e.target.closest('.inf-cab [data-slot]');
-  if (btn) btn.classList.remove('drop-over');
+  const nearest = findNearestSlot(e.clientX, e.clientY, dragSrcSlot);
+  dragTargetSlot = nearest;
+  highlightDropTarget(nearest);
 });
 
 document.addEventListener('drop', async e => {
-  const btn = e.target.closest('.inf-cab [data-slot]');
-  if (!btn || !dragSrcSlot) return;
+  if (!dragSrcSlot) return;
+  const inCab = e.target.closest('.inf-cab');
+  if (!inCab) return;
   e.preventDefault();
   const from = dragSrcSlot;
-  const to = btn.dataset.slot;
+  const to = dragTargetSlot || findNearestSlot(e.clientX, e.clientY, from);
   dragSrcSlot = '';
+  dragTargetSlot = '';
   $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over'));
-  await moveWineSlot(from, to);
+  if (to && from !== to) await moveWineSlot(from, to);
 });
 
 document.addEventListener('dragend', () => {
   dragSrcSlot = '';
+  dragTargetSlot = '';
   $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over'));
 });
 
-/* 모바일 터치 길게 눌러 드래그 & 드롭 지원 */
+/* 모바일 터치 길게 눌러 자석 흡착 드래그 & 드롭 */
 document.addEventListener('touchstart', e => {
   const btn = e.target.closest('.inf-cab [data-slot].occ');
   if (!btn || e.touches.length !== 1) return;
@@ -2650,12 +2767,12 @@ document.addEventListener('touchstart', e => {
     if (navigator.vibrate) try { navigator.vibrate(25); } catch {}
     const w = buildSlotMap().get(sid);
     touchGhostEl = document.createElement('div');
-    touchGhostEl.style.cssText = 'position:fixed;z-index:99;pointer-events:none;width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid #e0b257;box-shadow:0 8px 20px rgba(0,0,0,.65);background:#2b0710;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;transform:translate(-50%,-120%)';
+    touchGhostEl.style.cssText = 'position:fixed;z-index:99;pointer-events:none;width:48px;height:48px;border-radius:50%;overflow:hidden;border:2px solid #e0b257;box-shadow:0 8px 20px rgba(0,0,0,.65);background:#2b0710;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;transform:translate(-50%,-125%)';
     touchGhostEl.innerHTML = w?.photo ? `<img src="${esc(w.photo)}" style="width:100%;height:100%;object-fit:cover">` : esc(shortWineBadge(w || {}));
     touchGhostEl.style.left = t.clientX + 'px';
     touchGhostEl.style.top = t.clientY + 'px';
     document.body.appendChild(touchGhostEl);
-  }, 320);
+  }, 240);
 }, { passive: true });
 
 document.addEventListener('touchmove', e => {
@@ -2670,14 +2787,9 @@ document.addEventListener('touchmove', e => {
     touchGhostEl.style.left = t.clientX + 'px';
     touchGhostEl.style.top = t.clientY + 'px';
   }
-  const under = document.elementFromPoint(t.clientX, t.clientY)?.closest('.inf-cab [data-slot]');
-  $$('.slot-btn.drop-over').forEach(el => { if (el !== under) el.classList.remove('drop-over'); });
-  if (under && under.dataset.slot !== touchDragSrc) {
-    under.classList.add('drop-over');
-    touchDragOver = under.dataset.slot;
-  } else {
-    touchDragOver = '';
-  }
+  const nearest = findNearestSlot(t.clientX, t.clientY, touchDragSrc);
+  touchDragOver = nearest;
+  highlightDropTarget(nearest);
 }, { passive: false });
 
 document.addEventListener('touchend', async () => {
@@ -2733,6 +2845,24 @@ document.addEventListener('click', async e => {
 
   const jump = e.target.closest('[data-jump]');
   if (jump) { e.stopPropagation(); jumpToSlot(jump.dataset.jump); return; }
+
+  const assignBtn = e.target.closest('[data-assignslot]');
+  if (assignBtn) {
+    e.stopPropagation();
+    const w = S.wines.find(x => x.id === assignBtn.dataset.assignslot);
+    if (w) {
+      openSlotPicker({
+        wineId: w.id,
+        maxQty: Math.max(1, +w.qty || 1),
+        initialSlots: w.slots || [],
+        onDone: async (slots) => {
+          await saveDoc('wines', { ...w, slots, updatedAt: Date.now() });
+          if (slots.length) toast(`📍 ${formatSlot(slots[0])}에 배치했습니다!`);
+        }
+      });
+    }
+    return;
+  }
 
   const slotBtn = e.target.closest('.inf-cab [data-slot]');
   if (slotBtn) {
