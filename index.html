@@ -801,7 +801,7 @@ const LOCAL_DATA_KEY = 'wine_cellar_local_data';
 const isCanvasEnv = typeof __firebase_config !== 'undefined' && !!__firebase_config;
 
 function loadPwaCfg() {
-  const base = { geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01', memberName: '남편' };
+  const base = { geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01', memberName: 'Jason' };
   try {
     const raw = localStorage.getItem(PWA_CFG_KEY);
     return raw ? { ...base, ...JSON.parse(raw) } : base;
@@ -817,7 +817,7 @@ function savePwaCfg(cfg) {
   }
 }
 function getMyMember() {
-  return (window.__WINE_PWA_CFG_OBJ__?.memberName || loadPwaCfg().memberName || '남편').trim() || '남편';
+  return (window.__WINE_PWA_CFG_OBJ__?.memberName || loadPwaCfg().memberName || 'Jason').trim() || 'Jason';
 }
 
 function parseFirebaseInput(text) {
@@ -855,7 +855,7 @@ function parseFirebaseInput(text) {
   return parsed;
 }
 
-const DEF_SET = { taste: '', theme: 'system', unitNames: { L: '좌측 셀러', R: '우측 셀러' }, shops: [...DEF_SHOPS], members: ['남편', '아내'] };
+const DEF_SET = { taste: '', theme: 'system', unitNames: { L: '좌측 셀러', R: '우측 셀러' }, shops: [...DEF_SHOPS], members: ['Jason', 'Nicole'] };
 const freshF = () => ({ types: [], wins: [], units: [], shops: [] });
 const S = {
   wines: [], notes: [], set: clone(DEF_SET),
@@ -969,7 +969,7 @@ function attachListeners() {
           ...clone(DEF_SET),
           ...snap.data(),
           shops: snap.data().shops?.length ? snap.data().shops : [...DEF_SHOPS],
-          members: snap.data().members?.length ? snap.data().members : ['남편', '아내']
+          members: snap.data().members?.length ? snap.data().members : ['Jason', 'Nicole']
         };
       }
       applyTheme();
@@ -1218,7 +1218,7 @@ function winStatus(w) {
 }
 
 function getAllMembers() {
-  const base = S.set.members?.length ? S.set.members : ['남편', '아내'];
+  const base = S.set.members?.length ? S.set.members : ['Jason', 'Nicole'];
   const fromData = [
     getMyMember(),
     ...S.wines.map(w => w.owner).filter(Boolean),
@@ -2380,10 +2380,10 @@ function openSettingsSheet() {
 
     <fieldset class="fs">
       <h3>👤 이 기기의 가족 멤버 프로필</h3>
-      <p class="hint" style="margin-bottom:8px">남편 폰은 <b>남편</b>, 아내 폰은 <b>아내</b>로 설정하면 셀러 재고는 공동 공유하고 시음기·위시리스트는 각자 필터링해 볼 수 있습니다.</p>
+      <p class="hint" style="margin-bottom:8px">Jason 폰은 <b>Jason</b>, Nicole 폰은 <b>Nicole</b>로 설정하면 셀러 재고는 공동 공유하고 시음기·위시리스트는 각자 필터링해 볼 수 있습니다.</p>
       <div class="row gap wrapr">
-        <button type="button" class="pill" data-quickmem="남편" aria-pressed="${me === '남편'}">👨 남편</button>
-        <button type="button" class="pill" data-quickmem="아내" aria-pressed="${me === '아내'}">👩 아내</button>
+        <button type="button" class="pill" data-quickmem="Jason" aria-pressed="${me === 'Jason'}">👨 Jason</button>
+        <button type="button" class="pill" data-quickmem="Nicole" aria-pressed="${me === 'Nicole'}">👩 Nicole</button>
         <input type="text" id="sMember" value="${esc(me)}" placeholder="직접 이름 입력" style="flex:1;min-width:110px;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card)">
         <button type="button" class="btn pri sm" id="btnSaveMember">프로필 적용</button>
       </div>
@@ -2443,10 +2443,10 @@ function openSettingsSheet() {
   });
 
   $('#btnSaveMember', sh).onclick = async () => {
-    const name = $('#sMember', sh).value.trim() || '남편';
+    const name = $('#sMember', sh).value.trim() || 'Jason';
     const cur = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
     savePwaCfg({ ...cur, memberName: name });
-    const nextMembers = [...new Set([...(S.set.members || ['남편', '아내']), name])];
+    const nextMembers = [...new Set([...(S.set.members || ['Jason', 'Nicole']), name])];
     await saveSet({ members: nextMembers });
     toast(`이 기기 사용자를 '${name}'(으)로 설정했습니다.`);
     renderAll();
