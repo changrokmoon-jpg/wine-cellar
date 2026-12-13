@@ -201,18 +201,18 @@ svg { width: 20px; height: 20px; flex: none; }
 
 /* 앞3 + 뒤4 지그재그 & 단독 줄 */
 .slot-row { display: grid; gap: 5px; align-items: center; }
-.zig-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; align-items: end; padding: 2px 0; }
+.zig-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; align-items: end; padding: 8px 0 2px; }
 .slot-btn {
-  position: relative; width: 100%; aspect-ratio: 1; max-width: 38px; margin: 0 auto;
+  position: relative; width: 100%; aspect-ratio: 1; max-width: 40px; margin: 0 auto;
   border-radius: 50%; border: 1px dashed rgba(255,255,255,.22);
   background: rgba(255,255,255,.03); color: rgba(255,255,255,.4);
   display: grid; place-items: center; padding: 0; font-size: 12px; font-weight: 600;
   transition: transform .15s, box-shadow .15s;
 }
 .cab-grid.both .slot-btn { font-size: 9px; }
-.slot-btn.front-disc { max-width: 36px; z-index: 2; }
-.slot-btn.back-cap { max-width: 26px; transform: translateY(-6px); border-style: dotted; font-size: 10px; }
-.cab-grid.both .slot-btn.back-cap { transform: translateY(-4px); }
+.slot-btn.front-disc { max-width: 38px; z-index: 2; }
+.slot-btn.back-cap { max-width: 34px; transform: translateY(-9px); border-style: dashed; font-size: 11px; z-index: 1; }
+.cab-grid.both .slot-btn.back-cap { max-width: 28px; transform: translateY(-6px); font-size: 8.5px; }
 .slot-btn.occ {
   border: 0; color: transparent;
   background: radial-gradient(circle at 36% 32%, rgba(255,255,255,.55) 0 8%, transparent 9%),
@@ -225,12 +225,17 @@ svg { width: 20px; height: 20px; flex: none; }
               radial-gradient(circle, #d4af37 0 26%, var(--c, #8b1c3a) 28% 62%, #1d1416 65% 100%);
 }
 .slot-btn.occ.has-lbl {
-  border: 1.5px solid rgba(255,255,255,.45);
+  border: 1.5px solid rgba(255,255,255,.55);
   background: #14070a;
   color: #fff;
 }
 .slot-btn.occ.has-lbl img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%;
+  transform: scale(1.22); display: block;
+}
+.slot-btn.occ.has-lbl.cropped img {
+  object-position: 50% 50%;
+  transform: scale(1.04);
 }
 .slot-btn.occ.txt-lbl {
   color: #fff; font-size: 9px; font-weight: 700; letter-spacing: -0.04em;
@@ -1160,7 +1165,17 @@ function resizeImage(file, maxDim = 800, quality = 0.78) {
         const g = c.getContext('2d');
         g.drawImage(img, 0, 0, w, h);
         const dataUrl = c.toDataURL('image/jpeg', quality);
-        resolve({ dataUrl, base64: dataUrl.split(',')[1], mime: 'image/jpeg' });
+
+        // 데크 슬롯용: 병 몸통 중앙~하단(라벨 핵심 부위)을 정사각형으로 집중 크롭
+        const side = Math.round(Math.min(img.width, img.height) * 0.62);
+        const sx = Math.max(0, Math.round((img.width - side) / 2));
+        const sy = Math.max(0, Math.min(img.height - side, Math.round(img.height * 0.56 - side / 2)));
+        const tc = document.createElement('canvas');
+        tc.width = tc.height = 180;
+        tc.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, 180, 180);
+        const thumbUrl = tc.toDataURL('image/jpeg', 0.8);
+
+        resolve({ dataUrl, thumbUrl, base64: dataUrl.split(',')[1], mime: 'image/jpeg' });
       };
       img.onerror = reject;
       img.src = reader.result;
@@ -1329,9 +1344,9 @@ function renderCabinetUnit(unitKey, slotMap) {
     let inner = esc(lbl);
     let lblCls = '';
     if (w) {
-      if (S.showDeckLabel && w.photo) {
-        lblCls = ' has-lbl';
-        inner = `<img src="${esc(w.photo)}" alt="${esc(w.name)}" draggable="false">`;
+      if (S.showDeckLabel && (w.thumbPhoto || w.photo)) {
+        lblCls = w.thumbPhoto ? ' has-lbl cropped' : ' has-lbl';
+        inner = `<img src="${esc(w.thumbPhoto || w.photo)}" alt="${esc(w.name)}" draggable="false">`;
       } else if (S.showDeckLabel) {
         lblCls = ' txt-lbl';
         inner = esc(shortWineBadge(w));
@@ -1596,6 +1611,62 @@ function renderStatsView() {
   });
   const byCountry = [...countryMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
+  const normGrape = raw => {
+    const clean = String(raw || '')
+      .replace(/\(.*?\)/g, '')
+      .replace(/[0-9.]+\s*%/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) return '';
+    const map = {
+      'cabernet sauvignon': '카베르네 소비뇽', '까베르네 소비뇽': '카베르네 소비뇽',
+      'merlot': '메를로', '멜롯': '멜롯',
+      'cabernet franc': '카베르네 프랑', '까베르네 프랑': '카베르네 프랑',
+      'pinot noir': '피노 누아', '피노누아': '피노 누아',
+      'syrah': '시라/쉬라즈', 'shiraz': '시라/쉬라즈', '시라': '시라/쉬라즈', '쉬라즈': '시라/쉬라즈',
+      'grenache': '그르나슈', 'garnacha': '그르나슈',
+      'mourvedre': '무르베드르', 'monastrell': '무르베드르',
+      'nebbiolo': '네비올로',
+      'sangiovese': '산지오베제',
+      'tempranillo': '템프라니요',
+      'malbec': '말벡',
+      'zinfandel': '진판델', 'primitivo': '진판델',
+      'petit verdot': '쁘띠 베르도',
+      'chardonnay': '샤르도네', '샤도네이': '샤르도네',
+      'sauvignon blanc': '소비뇽 블랑',
+      'riesling': '리슬링',
+      'chenin blanc': '슈냉 블랑',
+      'semillon': '세미용', 'sémillon': '세미용',
+      'pinot grigio': '피노 그리/그리지오', 'pinot gris': '피노 그리/그리지오',
+      'viognier': '비오니에',
+      'gewurztraminer': '게뷔르츠트라미너'
+    };
+    return map[clean.toLowerCase()] || clean;
+  };
+
+  const grapeMap = new Map();
+  active.forEach(w => {
+    const qty = +w.qty || 0;
+    const rawStr = String(w.grapes || '').trim();
+    if (!rawStr) {
+      const cur = grapeMap.get('미입력') || { n: 0, c: '#8d7a80' };
+      cur.n += qty;
+      grapeMap.set('미입력', cur);
+      return;
+    }
+    const parts = rawStr.split(/[,/+&·]+/).map(normGrape).filter(Boolean);
+    const uniq = [...new Set(parts)];
+    const c = TYPES[w.type]?.c || '#8b1c3a';
+    uniq.forEach(g => {
+      const cur = grapeMap.get(g) || { n: 0, c };
+      cur.n += qty;
+      grapeMap.set(g, cur);
+    });
+  });
+  const byGrape = [...grapeMap.entries()]
+    .sort((a, b) => (a[0] === '미입력' ? 1 : b[0] === '미입력' ? -1 : b[1].n - a[1].n))
+    .slice(0, 12);
+
   const winCnt = { now: 0, young: 0, past: 0, none: 0 };
   active.forEach(w => { winCnt[winStatus(w)] += (+w.qty || 0); });
   const totSafe = Math.max(totalB, 1);
@@ -1625,6 +1696,17 @@ function renderStatsView() {
           <div class="bl"><i class="b-mini" style="--c:${x.c}"></i><span>${esc(x.label)}</span></div>
           <div class="bt"><i class="bf" style="width:${x.n / totSafe * 100}%;background:${x.c}"></i></div>
           <b>${x.n}병</b>
+        </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
+      </div>
+    </div>
+
+    <div class="chart">
+      <h3>포도 품종별 분포 <small class="mut" style="font-weight:400">(블렌딩 포함)</small></h3>
+      <div class="bars">
+        ${byGrape.length ? byGrape.map(([g, info]) => `<div class="br">
+          <div class="bl"><i class="b-mini" style="--c:${info.c}"></i><span title="${esc(g)}">${esc(g)}</span></div>
+          <div class="bt"><i class="bf" style="width:${Math.min(100, info.n / totSafe * 100)}%;background:${info.c}"></i></div>
+          <b>${info.n}병</b>
         </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
       </div>
     </div>
@@ -1750,9 +1832,9 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     winFrom: '', winTo: '', vivino: '', ws: '', rp: '',
     pairing: '', serveTemp: '', decanting: '',
     wineryNote: '', anecdote: '', labelStory: '', briefing: '',
-    photo: '', createdAt: Date.now()
+    photo: '', thumbPhoto: '', createdAt: Date.now()
   };
-  let frontImg = form.photo ? { dataUrl: form.photo } : null;
+  let frontImg = form.photo ? { dataUrl: form.photo, thumbUrl: form.thumbPhoto || '' } : null;
   let backImg = null;
 
   const title = isEdit ? '와인 정보 수정' : (presetSlot ? `${formatSlot(presetSlot)}에 추가` : '새 와인 스캔 및 추가');
@@ -2054,6 +2136,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       qty: qtyVal,
       slots: vMode === 'cellar' ? (form.slots || []) : [],
       photo: frontImg?.dataUrl || '',
+      thumbPhoto: frontImg?.thumbUrl || form.thumbPhoto || '',
       updatedAt: Date.now()
     };
     await saveDoc('wines', saved);
