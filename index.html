@@ -218,19 +218,56 @@ svg { width: 20px; height: 20px; flex: none; }
   background: radial-gradient(circle at 36% 32%, rgba(255,255,255,.55) 0 8%, transparent 9%),
               radial-gradient(circle, var(--c, #8b1c3a) 0 43%, #14070a 45% 58%, #3d2d30 60% 100%);
   box-shadow: 0 2px 5px rgba(0,0,0,.6);
+  overflow: hidden;
 }
 .slot-btn.back-cap.occ {
   background: radial-gradient(circle at 38% 34%, rgba(255,255,255,.7) 0 12%, transparent 14%),
               radial-gradient(circle, #d4af37 0 26%, var(--c, #8b1c3a) 28% 62%, #1d1416 65% 100%);
 }
+.slot-btn.occ.has-lbl {
+  border: 1.5px solid rgba(255,255,255,.45);
+  background: #14070a;
+  color: #fff;
+}
+.slot-btn.occ.has-lbl img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.slot-btn.occ.txt-lbl {
+  color: #fff; font-size: 9px; font-weight: 700; letter-spacing: -0.04em;
+  text-shadow: 0 1px 2px rgba(0,0,0,.9);
+  padding: 0 2px; line-height: 1.05;
+}
+.cab-grid.both .slot-btn.occ.txt-lbl { font-size: 7.5px; }
 .slot-btn.occ.now { box-shadow: 0 0 0 1.5px #171415, 0 0 0 3px var(--brass); }
 .slot-btn.occ.past { box-shadow: 0 0 0 1.5px #171415, 0 0 0 3px #e07a5f; }
 .slot-btn.picked { border: 2px solid var(--brass); background: rgba(224,178,87,.28); color: var(--brass); }
 .slot-btn.taken-other { opacity: .3; cursor: not-allowed; }
+.slot-btn.dragging { opacity: .45; transform: scale(.9); }
+.slot-btn.drop-over { border: 2px solid #fff !important; background: rgba(224,178,87,.45) !important; transform: scale(1.16); z-index: 8; box-shadow: 0 0 12px rgba(224,178,87,.9); }
+.slot-btn.move-src { box-shadow: 0 0 0 2px #fff, 0 0 14px 3px var(--brass); animation: slotFlash .8s infinite; z-index: 7; }
 .slot-btn.flash { animation: slotFlash 0.55s ease-in-out 4; z-index: 6; }
 @keyframes slotFlash {
   0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 14px 4px var(--brass); }
   50% { box-shadow: 0 0 0 3px var(--brass), 0 0 22px 6px #fff; }
+}
+
+/* 데크 미니 라벨 프리뷰 배너 */
+.deck-peek {
+  margin-top: 8px; padding: 8px 11px; border-radius: 11px;
+  background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16);
+  display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--bink);
+}
+.deck-peek.moving { border-color: var(--brass); background: rgba(224,178,87,.16); }
+.deck-peek img { width: 34px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; }
+.deck-peek .dp-b { flex: 1; min-width: 0; }
+.deck-peek .dp-t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck-peek .dp-s { font-size: 11px; color: var(--bmut); }
+
+/* 멤버 필터 바 */
+.mem-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.mem-badge {
+  display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700;
+  padding: 2px 7px; border-radius: 999px; background: var(--winebg); color: var(--wine);
 }
 
 /* 최하단 가로 3단 교차 적재함 (3층 5 / 2층 4 / 1층 5) */
@@ -408,28 +445,13 @@ select { height: 40px; border: 1px solid var(--line); border-radius: 10px; backg
 .dsec { border-top: 1px solid var(--line); padding: 14px 0 6px; margin-top: 8px; }
 .dsec > h3 { margin: 0 0 9px; font-size: 14.5px; display: flex; justify-content: space-between; align-items: center; }
 .quote { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--winebg); font: 500 16px/1.55 'Noto Serif KR', serif; }
-.stars { display: inline-flex; align-items: center; gap: 2px; vertical-align: -2px; margin-left: 5px; }
-.stars svg { width: 15px; height: 15px; stroke: var(--gold); stroke-width: 1.5; }
-.stars .stf { fill: var(--gold); }
-.stars .sth { fill: none; }
-.wbar { position: relative; height: 13px; border-radius: 7px; background: var(--soft); margin: 8px 0 6px; }
-.wfill { position: absolute; top: 0; bottom: 0; border-radius: 7px; background: color-mix(in srgb, var(--brass) 75%, transparent); }
-.wnow { position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: var(--ink); }
-.wlab { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
 .scores { display: flex; flex-wrap: wrap; gap: 8px; }
 .sc { display: flex; flex-direction: column; min-width: 68px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); }
 .sc b { font-size: 19px; line-height: 1.1; }
 .sc small { font-size: 11px; color: var(--mut); }
-.kv { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 5px 12px; margin: 0; font-size: 14px; }
-.kv dt { color: var(--mut); white-space: nowrap; }
-.kv dd { margin: 0; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
 .facts dt { font-size: 12px; color: var(--mut); }
 .facts dd { margin: 0; font-weight: 600; font-size: 14px; }
-.links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.lk { display: flex; flex-direction: column; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: inherit; background: var(--card); }
-.lk b { font-size: 13.5px; }
-.lk small { font-size: 11.5px; color: var(--mut); }
 
 .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0 16px; }
 .kpi { padding: 11px 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
@@ -546,12 +568,16 @@ function initPwaAssets() {
     g.fillStyle = '#14070a';
     g.beginPath(); g.arc(256, 232, 82, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#8b1c3a';
-    g.beginPath(); g.arc(256, 232, 60, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(256, 232, 58, 0, Math.PI * 2); g.fill();
     g.fillStyle = 'rgba(255,255,255,.55)';
-    g.beginPath(); g.arc(224, 198, 16, 0, Math.PI * 2); g.fill();
-    const iconUrl = c.toDataURL('image/png');
+    g.beginPath(); g.arc(236, 212, 12, 0, Math.PI * 2); g.fill();
 
-    const mkLink = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
+    const iconUrl = c.toDataURL('image/png');
+    const mkLink = (rel, href) => {
+      const l = document.createElement('link');
+      l.rel = rel; l.href = href;
+      document.head.appendChild(l);
+    };
     mkLink('icon', iconUrl);
     mkLink('apple-touch-icon', iconUrl);
 
@@ -644,7 +670,6 @@ const TYPES = {
 const TKEYS = Object.keys(TYPES);
 const ST = { now: '지금 적기', young: '숙성 중', past: '적기 지남', none: '적기 미입력' };
 const DEF_SHOPS = ['코스트코', '퍼플독', '와인앤모어', '라빈리커스토어', '데일리샷'];
-const FX_APPROX = { KRW: 1, EUR: 1500, USD: 1400, JPY: 9.2, GBP: 1780, CHF: 1580 };
 
 /* =========================================================
    2. 삼성 인피니트 2대 (총 202병) 실제 수납 구조
@@ -776,20 +801,25 @@ const LOCAL_DATA_KEY = 'wine_cellar_local_data';
 const isCanvasEnv = typeof __firebase_config !== 'undefined' && !!__firebase_config;
 
 function loadPwaCfg() {
+  const base = { geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01', memberName: '남편' };
   try {
     const raw = localStorage.getItem(PWA_CFG_KEY);
-    return raw ? JSON.parse(raw) : { geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01' };
-  } catch { return { geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01' }; }
+    return raw ? { ...base, ...JSON.parse(raw) } : base;
+  } catch { return base; }
 }
 function savePwaCfg(cfg) {
+  window.__WINE_PWA_CFG_OBJ__ = cfg;
   try {
     localStorage.setItem(PWA_CFG_KEY, JSON.stringify(cfg));
     return true;
   } catch {
-    window.__WINE_PWA_CFG__ = cfg;
     return false;
   }
 }
+function getMyMember() {
+  return (window.__WINE_PWA_CFG_OBJ__?.memberName || loadPwaCfg().memberName || '남편').trim() || '남편';
+}
+
 function parseFirebaseInput(text) {
   const s = String(text || '').trim();
   if (!s) return null;
@@ -800,7 +830,6 @@ function parseFirebaseInput(text) {
   const block = s.slice(startIdx, endIdx + 1);
   try { return JSON.parse(block); } catch {}
 
-  // 문자열 리터럴("..." 또는 '...')을 통째로 보호하여 내부 콜론(:)이나 슬래시(//)가 변형되지 않게 합니다.
   const strings = [];
   const protectedBlock = block.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, (match) => {
     const idx = strings.length;
@@ -825,13 +854,14 @@ function parseFirebaseInput(text) {
   }
   return parsed;
 }
-const DEF_SET = { taste: '', theme: 'system', unitNames: { L: '좌측 셀러', R: '우측 셀러' }, shops: [...DEF_SHOPS] };
+
+const DEF_SET = { taste: '', theme: 'system', unitNames: { L: '좌측 셀러', R: '우측 셀러' }, shops: [...DEF_SHOPS], members: ['남편', '아내'] };
 const freshF = () => ({ types: [], wins: [], units: [], shops: [] });
 const S = {
   wines: [], notes: [], set: clone(DEF_SET),
   user: null, syncMode: 'local', syncState: '연결 중…',
-  tab: 'cellar', vault: 'cellar', unitView: 'L', rowView: 'FB', flashSlot: '',
-  q: '', sort: 'recent', f: freshF(), nq: '', dq: '', dc: 'all'
+  tab: 'cellar', vault: 'cellar', unitView: 'L', rowView: 'FB', showDeckLabel: true, flashSlot: '', peekSlot: '', moveFromSlot: '',
+  q: '', sort: 'recent', f: freshF(), memberFilter: 'ALL', nq: '', noteMemberFilter: 'ALL', dq: '', dc: 'all'
 };
 
 let fbApp = null, db = null, auth = null, unsubs = [];
@@ -874,8 +904,8 @@ async function initSync() {
   clearUnsubs();
   if (fbApp) { try { await deleteApp(fbApp); } catch {} fbApp = null; db = null; auth = null; }
 
-  const pwaCfg = loadPwaCfg();
-  const fbCfg = isCanvasEnv ? JSON.parse(__firebase_config) : (window.__WINE_PWA_CFG__ || pwaCfg.firebaseConfig);
+  const pwaCfg = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
+  const fbCfg = isCanvasEnv ? JSON.parse(__firebase_config) : pwaCfg.firebaseConfig;
 
   if (!fbCfg || !fbCfg.projectId) {
     S.syncMode = 'local';
@@ -907,7 +937,6 @@ async function initSync() {
         renderAll();
       });
     } else {
-      // 독립 PWA 모드: 익명 로그인 시도 후 실패해도 공용 규칙이면 바로 구독
       try { await signInAnonymously(auth); } catch {}
       S.user = auth.currentUser || { uid: 'shared' };
       S.syncMode = 'cloud';
@@ -915,7 +944,7 @@ async function initSync() {
       attachListeners();
       renderAll();
     }
-  } catch (e) {
+  } catch {
     S.syncMode = 'local';
     S.syncState = '🟡 로컬 저장 모드 (Firebase 연결 확인)';
     loadLocalFallback();
@@ -935,7 +964,14 @@ function attachListeners() {
   ));
   unsubs.push(onSnapshot(getSetRef(),
     snap => {
-      if (snap.exists()) S.set = { ...clone(DEF_SET), ...snap.data(), shops: snap.data().shops?.length ? snap.data().shops : [...DEF_SHOPS] };
+      if (snap.exists()) {
+        S.set = {
+          ...clone(DEF_SET),
+          ...snap.data(),
+          shops: snap.data().shops?.length ? snap.data().shops : [...DEF_SHOPS],
+          members: snap.data().members?.length ? snap.data().members : ['남편', '아내']
+        };
+      }
       applyTheme();
       renderAll();
     },
@@ -986,7 +1022,8 @@ function applyTheme() {
    4. Gemini API (미리보기 자동 프록시 & 독립 PWA 본인 API 키)
    ========================================================= */
 function isAiConfigured() {
-  return isCanvasEnv || !!loadPwaCfg().geminiApiKey;
+  const cfg = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
+  return isCanvasEnv || !!cfg.geminiApiKey;
 }
 
 let cachedAutoModels = null;
@@ -1018,8 +1055,8 @@ async function resolveAvailableModels(key) {
 }
 
 async function callGemini(payload, retries = 2) {
-  const pwaKey = (loadPwaCfg().geminiApiKey || '').trim();
-  const key = isCanvasEnv ? '' : pwaKey;
+  const cfg = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
+  const key = isCanvasEnv ? '' : (cfg.geminiApiKey || '').trim();
   if (!isCanvasEnv && !key) throw new Error('NO_API_KEY');
   const models = isCanvasEnv ? ['gemini-3-flash-preview'] : await resolveAvailableModels(key);
 
@@ -1180,18 +1217,40 @@ function winStatus(w) {
   return 'now';
 }
 
+function getAllMembers() {
+  const base = S.set.members?.length ? S.set.members : ['남편', '아내'];
+  const fromData = [
+    getMyMember(),
+    ...S.wines.map(w => w.owner).filter(Boolean),
+    ...S.notes.map(n => n.author).filter(Boolean)
+  ];
+  return [...new Set([...base, ...fromData])];
+}
+
 function filteredWines() {
+  const me = getMyMember();
   let list = S.wines.filter(w => {
     const v = w.vault || 'cellar';
     if (S.vault === 'cellar') return v === 'cellar' && (+w.qty > 0);
-    if (S.vault === 'drunk') return v === 'drunk' || (v === 'cellar' && !(+w.qty > 0));
-    if (S.vault === 'wish') return v === 'wish';
+    if (S.vault === 'drunk') {
+      const okVault = v === 'drunk' || (v === 'cellar' && !(+w.qty > 0));
+      if (!okVault) return false;
+      if (S.memberFilter === 'ME') return (w.owner || me) === me;
+      if (S.memberFilter !== 'ALL') return (w.owner || '') === S.memberFilter;
+      return true;
+    }
+    if (S.vault === 'wish') {
+      if (v !== 'wish') return false;
+      if (S.memberFilter === 'ME') return (w.owner || me) === me;
+      if (S.memberFilter !== 'ALL') return (w.owner || '') === S.memberFilter;
+      return true;
+    }
     return true;
   });
 
   if (S.q.trim()) {
     const q = S.q.trim().toLowerCase();
-    list = list.filter(w => [w.name, w.producer, w.country, w.region, w.grapes, w.vintage, w.shop, ...(w.slots || []).map(formatSlot)]
+    list = list.filter(w => [w.name, w.producer, w.country, w.region, w.grapes, w.vintage, w.shop, w.owner, ...(w.slots || []).map(formatSlot)]
       .some(x => String(x || '').toLowerCase().includes(q)));
   }
   if (S.f.types.length) list = list.filter(w => S.f.types.includes(w.type || 'red'));
@@ -1214,6 +1273,12 @@ function filteredWines() {
 /* =========================================================
    6. 상단 캐비닛 & 메인 탭 렌더링
    ========================================================= */
+function shortWineBadge(w) {
+  const raw = String(w.name || '').replace(/\(.*?\)/g, '').trim();
+  const clean = raw.replace(/^(샤토|샤또|도멘|도메인|Château|Chateau|Domaine)\s+/i, '').trim() || raw;
+  return clean.slice(0, 3);
+}
+
 function renderCabinetUnit(unitKey, slotMap) {
   const zones = getUnitZones();
   const showF = S.rowView === 'FB' || S.rowView === 'F';
@@ -1225,8 +1290,22 @@ function renderCabinetUnit(unitKey, slotMap) {
     const st = w ? winStatus(w) : '';
     const c = w ? (TYPES[w.type]?.c || '#8b1c3a') : '';
     const flash = S.flashSlot === full ? ' flash' : '';
-    const title = w ? `${formatSlot(full)} · ${w.name} (${w.vintage || 'NV'})` : `${formatSlot(full)} · 빈 칸 (눌러서 추가)`;
-    return `<button type="button" class="slot-btn ${extraCls}${w ? ' occ ' + st : ''}${flash}" style="${c ? `--c:${c}` : ''}" data-slot="${esc(full)}" title="${esc(title)}" aria-label="${esc(title)}">${w ? '' : esc(lbl)}</button>`;
+    const moveSrc = S.moveFromSlot === full ? ' move-src' : '';
+    const title = w ? `${formatSlot(full)} · ${w.name} (${w.vintage || 'NV'}) — 드래그하여 이동 가능` : `${formatSlot(full)} · 빈 칸 (눌러서 추가 또는 드롭)`;
+    let inner = esc(lbl);
+    let lblCls = '';
+    if (w) {
+      if (S.showDeckLabel && w.photo) {
+        lblCls = ' has-lbl';
+        inner = `<img src="${esc(w.photo)}" alt="${esc(w.name)}" draggable="false">`;
+      } else if (S.showDeckLabel) {
+        lblCls = ' txt-lbl';
+        inner = esc(shortWineBadge(w));
+      } else {
+        inner = '';
+      }
+    }
+    return `<button type="button" ${w ? 'draggable="true"' : ''} class="slot-btn ${extraCls}${w ? ' occ ' + st + lblCls : ''}${flash}${moveSrc}" style="${c ? `--c:${c}` : ''}" data-slot="${esc(full)}" title="${esc(title)}" aria-label="${esc(title)}">${inner}</button>`;
   };
 
   return `<div class="inf-cab">
@@ -1276,14 +1355,18 @@ function renderBand() {
   const totalValue = cellarWines.reduce((s, w) => s + ((+w.qty || 0) * (num(w.marketPrice ?? w.paidPrice) || 0)), 0);
   const slotMap = buildSlotMap();
   const uNames = S.set.unitNames || { L: '좌측 셀러', R: '우측 셀러' };
+  const me = getMyMember();
+  const peekWine = S.peekSlot ? slotMap.get(S.peekSlot) : null;
+  const moveWine = S.moveFromSlot ? slotMap.get(S.moveFromSlot) : null;
 
   $('#band').innerHTML = `<div class="wrap">
     <div class="bh">
-      <h1>나의 와인 셀러 <small style="font-size:12px;font-weight:600;color:var(--brass);vertical-align:middle">v2.3</small></h1>
+      <h1>나의 와인 셀러 <small style="font-size:12px;font-weight:600;color:var(--brass);vertical-align:middle">v2.5</small></h1>
       <p class="bs">
         <span>보유 <b>${totalBottles}</b> / 202병</span>
         <span>·</span>
         <span>추정 가치 <b>${man(totalValue)}</b></span>
+        <span class="sync-pill">👤 ${esc(me)}</span>
         <span class="sync-pill">${esc(S.syncState)}</span>
       </p>
       <div class="top-acts">
@@ -1302,6 +1385,7 @@ function renderBand() {
         <button type="button" role="tab" aria-selected="${S.rowView === 'FB'}" data-rview="FB">앞·뒷줄 모두</button>
         <button type="button" role="tab" aria-selected="${S.rowView === 'F'}" data-rview="F">앞줄만</button>
         <button type="button" role="tab" aria-selected="${S.rowView === 'B'}" data-rview="B">뒷줄만</button>
+        <button type="button" role="tab" aria-selected="${S.showDeckLabel}" data-act="togglelbl">🏷️ 라벨 ${S.showDeckLabel ? 'ON' : 'OFF'}</button>
       </div>
       <div class="cab-grid ${S.unitView === 'BOTH' ? 'both' : ''}">
         ${S.unitView === 'BOTH'
@@ -1309,12 +1393,28 @@ function renderBand() {
              <div><div class="cab-title">${esc(uNames.R || '우측 셀러')}</div>${renderCabinetUnit('R', slotMap)}</div>`
           : renderCabinetUnit(S.unitView, slotMap)}
       </div>
+      ${moveWine ? `<div class="deck-peek moving">
+        ${moveWine.photo ? `<img src="${esc(moveWine.photo)}" alt="">` : `<div class="b" style="--c:${TYPES[moveWine.type]?.c || '#8b1c3a'};width:34px;height:34px"></div>`}
+        <div class="dp-b">
+          <div class="dp-t">⇄ 이동 중: ${esc(moveWine.name)}</div>
+          <div class="dp-s">${esc(formatSlot(S.moveFromSlot))} → 옮길 칸을 탭하세요 (다른 와인 칸이면 맞교환)</div>
+        </div>
+        <button type="button" class="btn sm ghost" style="color:var(--bink);border-color:rgba(255,255,255,.3)" data-act="cancelmove">취소</button>
+      </div>` : peekWine ? `<div class="deck-peek">
+        ${peekWine.photo ? `<img src="${esc(peekWine.photo)}" alt="">` : `<div class="b" style="--c:${TYPES[peekWine.type]?.c || '#8b1c3a'};width:34px;height:34px"></div>`}
+        <div class="dp-b">
+          <div class="dp-t">${esc(peekWine.name)} (${esc(peekWine.vintage || 'NV')})</div>
+          <div class="dp-s">${esc(formatSlot(S.peekSlot))} · ${esc(peekWine.region || peekWine.country || '')}</div>
+        </div>
+        <button type="button" class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.25)" data-startmove="${esc(S.peekSlot)}">⇄ 이동</button>
+        <button type="button" class="btn sm pri" data-open="${esc(peekWine.id)}">상세</button>
+      </div>` : ''}
       <div class="lg-row">
         <span><i class="b-mini" style="--c:#8b1c3a"></i>레드</span>
         <span><i class="b-mini" style="--c:#e2c766"></i>화이트</span>
         <span><i class="b-mini" style="--c:#efe2a8"></i>스파클링</span>
         <span><i class="ring"></i>지금 시음 적기</span>
-        <span>빈 칸 탭 → 바로 추가</span>
+        <span>라벨 드래그 또는 탭→이동</span>
       </div>
     ` : ''}
   </div>`;
@@ -1326,6 +1426,8 @@ function renderCellarView() {
   const cDrunk = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0))).length;
   const cWish = S.wines.filter(w => w.vault === 'wish').length;
   const fCount = S.f.types.length + S.f.wins.length + S.f.units.length + S.f.shops.length;
+  const members = getAllMembers();
+  const me = getMyMember();
 
   $('#view').innerHTML = `
     <div class="tool">
@@ -1342,8 +1444,16 @@ function renderCellarView() {
       <button type="button" class="sg" role="tab" aria-selected="${S.vault === 'wish'}" data-vault="wish">위시리스트 (${cWish})</button>
     </div>
 
+    ${S.vault !== 'cellar' ? `<div class="mem-bar">
+      <div class="chips">
+        <button type="button" class="chip ${S.memberFilter === 'ALL' ? 'on' : ''}" data-mflt="ALL">가족 전체</button>
+        <button type="button" class="chip ${S.memberFilter === 'ME' ? 'on' : ''}" data-mflt="ME">👤 내 기록 (${esc(me)})</button>
+        ${members.filter(m => m !== me).map(m => `<button type="button" class="chip ${S.memberFilter === m ? 'on' : ''}" data-mflt="${esc(m)}">👤 ${esc(m)}</button>`).join('')}
+      </div>
+    </div>` : ''}
+
     <div class="row between sortrow">
-      <span class="mut">총 ${list.length}종</span>
+      <span class="mut">총 ${list.length}종 ${S.vault === 'cellar' ? '· 가족 공동 셀러' : ''}</span>
       <select id="sortSel" aria-label="정렬">
         <option value="recent" ${S.sort === 'recent' ? 'selected' : ''}>최근 등록순</option>
         <option value="window" ${S.sort === 'window' ? 'selected' : ''}>시음 적기 임박순</option>
@@ -1372,6 +1482,7 @@ function renderCellarView() {
               <div class="tags">
                 <i>${esc(tp.k)}</i>
                 ${v === 'cellar' ? `<i>${+w.qty || 1}병</i>` : v === 'drunk' ? `<i class="v-drunk">마심</i>` : `<i class="v-wish">위시</i>`}
+                ${w.owner && v !== 'cellar' ? `<span class="mem-badge">👤 ${esc(w.owner)}</span>` : ''}
                 ${st !== 'none' ? `<i class="st-${st}">${esc(ST[st])}</i>` : ''}
                 ${(w.slots || []).slice(0, 2).map(s => `<span class="loc-jump" data-jump="${esc(normSlot(s))}">${esc(formatSlot(s))}</span>`).join('')}
               </div>
@@ -1391,8 +1502,14 @@ function renderCellarView() {
 
 function renderNotesView() {
   const q = S.nq.trim().toLowerCase();
+  const me = getMyMember();
+  const members = getAllMembers();
   const list = [...S.notes]
-    .filter(n => !q || [n.wineName, n.producer, n.vintage, n.memo, ...(n.nose || []), ...(n.palate || [])].some(x => String(x || '').toLowerCase().includes(q)))
+    .filter(n => {
+      if (S.noteMemberFilter === 'ME' && (n.author || me) !== me) return false;
+      if (S.noteMemberFilter !== 'ALL' && S.noteMemberFilter !== 'ME' && (n.author || '') !== S.noteMemberFilter) return false;
+      return !q || [n.wineName, n.producer, n.vintage, n.memo, n.author, ...(n.nose || []), ...(n.palate || [])].some(x => String(x || '').toLowerCase().includes(q));
+    })
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
   $('#view').innerHTML = `
@@ -1403,12 +1520,18 @@ function renderNotesView() {
       </label>
       <button type="button" class="btn pri sm" data-act="newnote">${ICON.plus}<span>새 시음기</span></button>
     </div>
-    <p class="hint">WSET Level 3 SAT 체계로 외관 · 노즈 · 팔레트 · 결론과 100점 점수를 기록합니다.</p>
-    <div class="list" style="margin-top:10px">
+    <div class="mem-bar">
+      <div class="chips">
+        <button type="button" class="chip ${S.noteMemberFilter === 'ALL' ? 'on' : ''}" data-nmflt="ALL">가족 전체 (${S.notes.length})</button>
+        <button type="button" class="chip ${S.noteMemberFilter === 'ME' ? 'on' : ''}" data-nmflt="ME">👤 내 시음기 (${esc(me)})</button>
+        ${members.filter(m => m !== me).map(m => `<button type="button" class="chip ${S.noteMemberFilter === m ? 'on' : ''}" data-nmflt="${esc(m)}">👤 ${esc(m)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="list" style="margin-top:6px">
       ${list.length ? list.map(n => `<button type="button" class="card" data-opennote="${esc(n.id)}">
         <div class="thumb">${n.photo ? `<img src="${esc(n.photo)}" alt="">` : `<div class="b" style="--c:${TYPES[n.type]?.c || '#8b1c3a'}"></div>`}</div>
         <div class="cb">
-          <div class="prod">${esc(n.date || '')} ${n.quality ? `· ${esc(n.quality)}` : ''}</div>
+          <div class="prod"><span class="mem-badge">👤 ${esc(n.author || me)}</span> ${esc(n.date || '')} ${n.quality ? `· ${esc(n.quality)}` : ''}</div>
           <div class="nm">${esc(n.wineName || '무제 시음기')} <span class="vin">${esc(n.vintage || '')}</span></div>
           <div class="meta">${esc([...(n.nose || []).slice(0, 3), ...(n.palate || []).slice(0, 3)].join(', ') || n.memo || '')}</div>
         </div>
@@ -1580,11 +1703,14 @@ function openSheet(title, bodyHtml, footHtml = '') {
 
 function openWineForm({ wine = null, presetSlot = '' } = {}) {
   const isEdit = !!wine;
+  const me = getMyMember();
+  const members = getAllMembers();
   const form = clone(wine) || {
     id: uid('w_'),
     name: '', producer: '', vintage: '', type: 'red',
     country: '', region: '', grapes: '', abv: '',
     vault: 'cellar', qty: 1, slots: presetSlot ? [normSlot(presetSlot)] : [],
+    owner: me,
     paidPrice: '', marketPrice: '', shop: '', buyDate: today(),
     winFrom: '', winTo: '', vivino: '', ws: '', rp: '',
     pairing: '', serveTemp: '', decanting: '',
@@ -1593,7 +1719,6 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
   };
   let frontImg = form.photo ? { dataUrl: form.photo } : null;
   let backImg = null;
-  let aiErrText = '';
 
   const title = isEdit ? '와인 정보 수정' : (presetSlot ? `${formatSlot(presetSlot)}에 추가` : '새 와인 스캔 및 추가');
   const { sh, close } = openSheet(title, `
@@ -1694,12 +1819,18 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     </fieldset>
 
     <div class="decide-box">
-      <h3>5. 보관 위치 결정</h3>
-      <p class="decide-notice">셀러에 넣을지, 위시리스트나 마신 기록으로 둘지 선택하세요.</p>
+      <h3>5. 보관 위치 및 담당 멤버 결정</h3>
+      <p class="decide-notice">셀러는 가족이 공동 공유하며, 위시리스트·마신 기록은 멤버별로 필터링됩니다.</p>
       <div class="vault-pick" id="vPick">
         <button type="button" data-v="cellar" aria-pressed="${(form.vault || 'cellar') === 'cellar'}">🗄️<span>셀러 보관</span></button>
         <button type="button" data-v="wish" aria-pressed="${form.vault === 'wish'}">⭐<span>위시리스트</span></button>
         <button type="button" data-v="drunk" aria-pressed="${form.vault === 'drunk'}">🥂<span>이미 마심</span></button>
+      </div>
+      <div class="fl">
+        <span class="lb">기록 멤버 (위시리스트 · 마신 와인 구분용)</span>
+        <div class="pills" id="fOwners">
+          ${members.map(m => `<button type="button" class="pill" data-ow="${esc(m)}" aria-pressed="${(form.owner || me) === m}">👤 ${esc(m)}</button>`).join('')}
+        </div>
       </div>
       <div id="cellarSlotArea" ${form.vault && form.vault !== 'cellar' ? 'hidden' : ''}>
         <div class="g2">
@@ -1762,30 +1893,43 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     };
   });
 
+  $$('#fOwners .pill', sh).forEach(b => {
+    b.onclick = () => {
+      form.owner = b.dataset.ow;
+      $$('#fOwners .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+  });
+
   $('#btnPickSlots', sh).onclick = () => {
     const qty = Math.max(1, parseInt($('#fQty', sh).value, 10) || 1);
-    openSlotPicker(form.slots || [], qty, form.id, nextSlots => {
-      form.slots = nextSlots;
-      $('#btnPickSlots span', sh).textContent = `칸 선택 (${nextSlots.length}개)`;
-      $('#pickedChips', sh).innerHTML = nextSlots.map(s => `<span class="chip on">${esc(formatSlot(s))}</span>`).join('');
+    openSlotPicker({
+      wineId: form.id,
+      maxQty: qty,
+      initialSlots: form.slots || [],
+      onDone: (slots) => {
+        form.slots = slots;
+        $('#btnPickSlots span', sh).textContent = `칸 선택 (${slots.length}개)`;
+        $('#pickedChips', sh).innerHTML = slots.map(s => `<span class="chip on">${esc(formatSlot(s))}</span>`).join('');
+      }
     });
   };
 
   $('#btnAi', sh).onclick = async () => {
     const qText = $('#aiQuery', sh).value.trim() || $('#fName', sh).value.trim();
     if (!frontImg?.base64 && !backImg?.base64 && !qText) {
-      toast('앞·뒤 라벨 사진을 올리거나 와인 이름을 입력해 주세요.');
+      toast('앞/뒤 라벨 사진을 올리거나 와인 이름을 입력해 주세요.');
       return;
     }
-    const box = $('#aiBox', sh);
-    box.hidden = false;
-    box.innerHTML = `<span class="spin"></span>AI 소믈리에가 라벨과 빈티지·시음 적기·스토리를 분석하고 있습니다…`;
+    const aiBox = $('#aiBox', sh);
+    aiBox.hidden = false;
+    aiBox.innerHTML = `<span class="spin"></span>AI 소믈리에가 라벨과 와인 정보를 분석하고 있습니다…`;
     $('#btnAi', sh).disabled = true;
+
     try {
       const res = await analyzeWineWithAI({ frontImg, backImg, queryText: qText });
       if (res.name) $('#fName', sh).value = res.name;
       if (res.producer) $('#fProd', sh).value = res.producer;
-      if (res.vintage) $('#fVin', sh).value = String(res.vintage);
+      if (res.vintage) $('#fVin', sh).value = res.vintage;
       if (res.type && TYPES[res.type]) {
         form.type = res.type;
         $$('#fTypes .pill', sh).forEach(x => x.setAttribute('aria-pressed', x.dataset.t === res.type));
@@ -1793,27 +1937,28 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       if (res.country) $('#fCountry', sh).value = res.country;
       if (res.region) $('#fRegion', sh).value = res.region;
       if (res.grapes) $('#fGrapes', sh).value = res.grapes;
-      if (res.abv != null) $('#fAbv', sh).value = String(res.abv);
-      if (res.marketPrice != null && !$('#fMkt', sh).value) $('#fMkt', sh).value = String(num(res.marketPrice) || '');
-      if (res.winFrom != null) $('#fWin1', sh).value = String(num(res.winFrom) || '');
-      if (res.winTo != null) $('#fWin2', sh).value = String(num(res.winTo) || '');
-      if (res.vivino != null) $('#fViv', sh).value = String(num(res.vivino) || '');
-      if (res.ws != null) $('#fWs', sh).value = String(num(res.ws) || '');
-      if (res.rp != null) $('#fRp', sh).value = String(num(res.rp) || '');
+      if (res.abv) $('#fAbv', sh).value = res.abv;
+      if (res.marketPrice && !$('#fMkt', sh).value) $('#fMkt', sh).value = res.marketPrice;
+      if (res.winFrom) $('#fWin1', sh).value = res.winFrom;
+      if (res.winTo) $('#fWin2', sh).value = res.winTo;
+      if (res.vivino) $('#fViv', sh).value = res.vivino;
+      if (res.ws) $('#fWs', sh).value = res.ws;
+      if (res.rp) $('#fRp', sh).value = res.rp;
       if (res.briefing) $('#fBrief', sh).value = res.briefing;
       if (res.wineryNote) $('#fWinery', sh).value = res.wineryNote;
       if (res.anecdote) $('#fAnec', sh).value = res.anecdote;
       if (res.labelStory) $('#fLblStory', sh).value = res.labelStory;
       if (res.pairing) $('#fPair', sh).value = res.pairing;
-      if (res.serveTemp || res.decanting) $('#fServe', sh).value = [res.serveTemp, res.decanting].filter(Boolean).join(' / ');
-      box.innerHTML = `✅ AI 분석이 완료되어 아래 항목을 자동으로 채웠습니다! 내용을 확인한 뒤 저장해 주세요.`;
-      toast('AI 라벨 분석 완료!');
+      if (res.serveTemp || res.decanting) {
+        $('#fServe', sh).value = [res.serveTemp, res.decanting].filter(Boolean).join(' / ');
+      }
+      aiBox.innerHTML = `✅ AI 분석이 완료되었습니다. 아래 내용을 확인하신 뒤 저장해 주세요!`;
     } catch (err) {
       const msg = err?.message === 'NO_API_KEY'
-        ? '⚙️ 우측 상단 설정에서 Google AI Studio Gemini API Key를 먼저 입력해 주세요.'
+        ? '상단 ⚙️ 설정에서 Google AI Studio Gemini API Key를 먼저 입력해 주세요.'
         : (err?.message || '알 수 없는 오류');
-      box.innerHTML = `<span style="color:var(--warn);font-weight:600">⚠️ AI 분석 오류 안내: ${esc(msg)}</span>`;
-      toast(`AI 분석 실패: ${msg}`, 6000);
+      aiBox.innerHTML = `⚠️ <b>AI 분석 오류:</b> ${esc(msg)}`;
+      toast(`AI 분석 실패: ${msg}`, 5000);
     } finally {
       $('#btnAi', sh).disabled = false;
     }
@@ -1821,8 +1966,10 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
 
   $('#btnSaveWine', sh).onclick = async () => {
     const name = $('#fName', sh).value.trim();
-    if (!name) { toast('와인 풀네임을 입력해 주세요.'); $('#fName', sh).focus(); return; }
-    const next = {
+    if (!name) { toast('와인 풀네임을 입력해 주세요.'); return; }
+    const vMode = form.vault || 'cellar';
+    const qtyVal = vMode === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0;
+    const saved = {
       ...form,
       name,
       producer: $('#fProd', sh).value.trim(),
@@ -1846,86 +1993,103 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       labelStory: $('#fLblStory', sh).value.trim(),
       pairing: $('#fPair', sh).value.trim(),
       serveTemp: $('#fServe', sh).value.trim(),
-      vault: form.vault || 'cellar',
-      qty: (form.vault || 'cellar') === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0,
-      slots: (form.vault || 'cellar') === 'cellar' ? (form.slots || []) : [],
+      vault: vMode,
+      owner: form.owner || me,
+      qty: qtyVal,
+      slots: vMode === 'cellar' ? (form.slots || []) : [],
       photo: frontImg?.dataUrl || '',
       updatedAt: Date.now()
     };
-    await saveDoc('wines', next);
-    toast(isEdit ? '와인 정보를 수정했습니다.' : '새 와인을 저장했습니다.');
+    await saveDoc('wines', saved);
+    toast(isEdit ? '와인 정보를 수정했습니다.' : '새 와인을 저장했습니다!');
     close();
   };
 }
 
-function openSlotPicker(initialSlots, maxQty, selfWineId, onDone) {
-  let picked = [...initialSlots.map(normSlot)];
-  let unit = picked[0] ? slotUnitOf(picked[0]) : S.unitView === 'R' ? 'R' : 'L';
+function openSlotPicker({ wineId, maxQty, initialSlots, onDone }) {
+  let picked = [...(initialSlots || []).map(normSlot)];
+  let uTab = picked[0]?.startsWith('R:') ? 'R' : 'L';
   const slotMap = buildSlotMap();
-  const uNames = S.set.unitNames || { L: '좌측 셀러', R: '우측 셀러' };
 
-  const renderGrid = () => {
+  const renderGrid = (box) => {
     const zones = getUnitZones();
-    return `<div class="inf-cab">
+    box.innerHTML = `<div class="inf-cab">
       ${zones.map(z => `<div class="inf-zone ${z.cls}">
         <div class="inf-zh"><span>${esc(z.name)}</span></div>
         ${z.shelves.map(sh => {
           if (sh.kind === 'pantry') return `<div class="inf-pantry-glass"><span>멀티 팬트리 서랍</span></div>`;
-          const mkBtn = (sid, cls, lbl) => {
-            const full = `${unit}:${sid}`;
-            const occ = slotMap.get(full);
-            const taken = occ && occ.id !== selfWineId;
-            const isSel = picked.includes(full);
-            return `<button type="button" class="slot-btn ${cls}${isSel ? ' picked' : ''}${taken ? ' occ taken-other' : ''}" data-pslot="${esc(full)}" ${taken ? 'disabled' : ''}>${isSel ? '✓' : lbl}</button>`;
-          };
           if (sh.kind === 'pyramid') {
-            return `<div class="pyr-bin"><div class="pyr-stack">${sh.tiers.map(tr => `<div class="pyr-row-wrap"><span class="pyr-lbl">${tr.t}층</span><div class="pyr-tier c${tr.cols}">${Array.from({ length: tr.cols }, (_, i) => mkBtn(`B-T${tr.t}-${i + 1}`, '', String(i + 1))).join('')}</div></div>`).join('')}</div></div>`;
+            return `<div class="pyr-bin">
+              <div class="inf-sl"><span>${esc(sh.label)}</span></div>
+              <div class="pyr-stack">
+                ${sh.tiers.map(tr => `<div class="pyr-row-wrap">
+                  <span class="pyr-lbl">${tr.t}층</span>
+                  <div class="pyr-tier c${tr.cols}">
+                    ${Array.from({ length: tr.cols }, (_, i) => {
+                      const full = `${uTab}:B-T${tr.t}-${i + 1}`;
+                      const occ = slotMap.get(full);
+                      const isOther = occ && occ.id !== wineId;
+                      const isPicked = picked.includes(full);
+                      return `<button type="button" class="slot-btn ${isPicked ? 'picked' : ''} ${isOther ? 'taken-other' : ''}" data-pslot="${esc(full)}" ${isOther ? 'disabled' : ''}>${i + 1}</button>`;
+                    }).join('')}
+                  </div>
+                </div>`).join('')}
+              </div>
+            </div>`;
           }
           const cells = [];
           for (let i = 0; i < 7; i++) {
-            if (i % 2 === 0) { const idx = i / 2 + 1; cells.push(mkBtn(`${sh.id}-B-${idx}`, 'back-cap', `뒷${idx}`)); }
-            else { const idx = (i + 1) / 2; cells.push(mkBtn(`${sh.id}-F-${idx}`, 'front-disc', String(idx))); }
+            const isBack = i % 2 === 0;
+            const idx = isBack ? i / 2 + 1 : (i + 1) / 2;
+            const full = `${uTab}:${sh.id}-${isBack ? 'B' : 'F'}-${idx}`;
+            const occ = slotMap.get(full);
+            const isOther = occ && occ.id !== wineId;
+            const isPicked = picked.includes(full);
+            cells.push(`<button type="button" class="slot-btn ${isBack ? 'back-cap' : 'front-disc'} ${isPicked ? 'picked' : ''} ${isOther ? 'taken-other' : ''}" data-pslot="${esc(full)}" ${isOther ? 'disabled' : ''}>${isBack ? '뒷' + idx : idx}</button>`);
           }
-          return `<div class="inf-shelf"><div class="inf-sl"><span>${esc(sh.label)}</span></div><div class="zig-row">${cells.join('')}</div><div class="inf-bar ${sh.bar}"></div></div>`;
+          return `<div class="inf-shelf">
+            <div class="inf-sl"><span>${esc(sh.label)}</span><span>앞3 · 뒷4</span></div>
+            <div class="zig-row">${cells.join('')}</div>
+            <div class="inf-bar ${sh.bar}"></div>
+          </div>`;
         }).join('')}
       </div>`).join('')}
     </div>`;
   };
 
-  const { sh, close } = openSheet(`셀러 칸 선택 (최대 ${maxQty}병)`, `
+  const { sh, close } = openSheet(`칸 선택 (최대 ${maxQty}칸)`, `
     <div class="seg">
-      <button type="button" class="sg" aria-selected="${unit === 'L'}" data-pu="L">${esc(uNames.L || '좌측 셀러')}</button>
-      <button type="button" class="sg" aria-selected="${unit === 'R'}" data-pu="R">${esc(uNames.R || '우측 셀러')}</button>
+      <button type="button" class="sg" aria-selected="${uTab === 'L'}" data-pu="L">${esc(unitNameOf('L'))}</button>
+      <button type="button" class="sg" aria-selected="${uTab === 'R'}" data-pu="R">${esc(unitNameOf('R'))}</button>
     </div>
-    <p class="hint" id="pickHint" style="margin-bottom:8px">선택됨: ${picked.length} / ${maxQty}칸</p>
-    <div id="pickBody">${renderGrid()}</div>
+    <p class="hint" id="pickStat" style="margin-bottom:8px">선택됨: ${picked.length} / ${maxQty}칸</p>
+    <div id="pickCabBox"></div>
   `, `<button type="button" class="btn pri" id="btnPickOk">선택 완료</button>`);
 
-  const bindSlots = () => {
-    $$('[data-pslot]', sh).forEach(b => {
-      b.onclick = () => {
-        const s = b.dataset.pslot;
-        if (picked.includes(s)) picked = picked.filter(x => x !== s);
-        else {
-          if (picked.length >= maxQty) picked.shift();
-          picked.push(s);
-        }
-        $('#pickHint', sh).textContent = `선택됨: ${picked.length} / ${maxQty}칸`;
-        $('#pickBody', sh).innerHTML = renderGrid();
-        bindSlots();
-      };
-    });
-  };
-  bindSlots();
+  const box = $('#pickCabBox', sh);
+  renderGrid(box);
 
   $$('[data-pu]', sh).forEach(b => {
     b.onclick = () => {
-      unit = b.dataset.pu;
+      uTab = b.dataset.pu;
       $$('[data-pu]', sh).forEach(x => x.setAttribute('aria-selected', x === b));
-      $('#pickBody', sh).innerHTML = renderGrid();
-      bindSlots();
+      renderGrid(box);
     };
   });
+
+  box.onclick = e => {
+    const btn = e.target.closest('[data-pslot]');
+    if (!btn || btn.disabled) return;
+    const sid = btn.dataset.pslot;
+    const idx = picked.indexOf(sid);
+    if (idx >= 0) picked.splice(idx, 1);
+    else {
+      if (picked.length >= maxQty) picked.shift();
+      picked.push(sid);
+    }
+    $('#pickStat', sh).textContent = `선택됨: ${picked.length} / ${maxQty}칸`;
+    renderGrid(box);
+  };
 
   $('#btnPickOk', sh).onclick = () => { onDone(picked); close(); };
 }
@@ -1987,7 +2151,7 @@ function openWineDetail(wineId) {
     ${wNotes.length ? `<div class="dsec"><h3>내 시음 노트 (${wNotes.length})</h3><div class="list">
       ${wNotes.map(n => `<button type="button" class="card" data-dnid="${esc(n.id)}">
         <div class="thumb"><div class="b" style="--c:${tp.c}"></div></div>
-        <div class="cb"><div class="prod">${esc(n.date || '')}</div><div class="nm">${esc(n.quality || '시음 기록')}</div><div class="meta">${esc(n.memo || '')}</div></div>
+        <div class="cb"><div class="prod">👤 ${esc(n.author || '')} · ${esc(n.date || '')}</div><div class="nm">${esc(n.quality || '시음 기록')}</div><div class="meta">${esc(n.memo || '')}</div></div>
         <div class="vv"><b>${n.score ?? '—'}</b></div>
       </button>`).join('')}
     </div></div>` : ''}
@@ -1995,6 +2159,16 @@ function openWineDetail(wineId) {
     <button type="button" class="btn danger" id="btnDelWine">${ICON.trash}<span>삭제</span></button>
     <button type="button" class="btn pri" id="btnEditWine">${ICON.edit}<span>수정·메모</span></button>
   `);
+
+  $$('[data-djump]', sh).forEach(b => {
+    b.onclick = () => { close(); jumpToSlot(b.dataset.djump); };
+  });
+  $$('[data-dnid]', sh).forEach(b => {
+    b.onclick = () => {
+      const n = S.notes.find(x => x.id === b.dataset.dnid);
+      if (n) { close(); openNoteForm({ note: n }); }
+    };
+  });
 
   $('#qMinus', sh).onclick = async () => {
     const nextQty = Math.max(0, (+w.qty || 0) - 1);
@@ -2008,10 +2182,11 @@ function openWineDetail(wineId) {
     $('#qVal', sh).textContent = `${nextQty}병`;
   };
   $('#btnDrinkOne', sh).onclick = async () => {
+    const me = getMyMember();
     const nextQty = Math.max(0, (+w.qty || 0) - 1);
     const nextSlots = (w.slots || []).slice(0, nextQty);
-    await saveDoc('wines', { ...w, qty: nextQty, slots: nextSlots, vault: nextQty === 0 ? 'drunk' : 'cellar', updatedAt: Date.now() });
-    toast('1병 차감되었습니다. 바로 시음 노트를 남겨보세요!');
+    await saveDoc('wines', { ...w, qty: nextQty, slots: nextSlots, vault: nextQty === 0 ? 'drunk' : 'cellar', owner: me, updatedAt: Date.now() });
+    toast(`${me}님의 마신 기록으로 차감되었습니다. 바로 시음 노트를 남겨보세요!`);
     close();
     openNoteForm({ wine: w });
   };
@@ -2024,21 +2199,11 @@ function openWineDetail(wineId) {
       close();
     }
   };
-  $$('[data-djump]', sh).forEach(b => {
-    b.onclick = () => {
-      close();
-      jumpToSlot(b.dataset.djump);
-    };
-  });
-  $$('[data-dnid]', sh).forEach(b => {
-    b.onclick = () => {
-      const n = S.notes.find(x => x.id === b.dataset.dnid);
-      if (n) { close(); openNoteForm({ note: n }); }
-    };
-  });
 }
 
 function openNoteForm({ wine = null, note = null } = {}) {
+  const me = getMyMember();
+  const members = getAllMembers();
   const n = clone(note) || {
     id: uid('n_'),
     wineId: wine?.id || '',
@@ -2046,6 +2211,7 @@ function openNoteForm({ wine = null, note = null } = {}) {
     producer: wine?.producer || '',
     vintage: wine?.vintage || '',
     type: wine?.type || 'red',
+    author: me,
     date: today(),
     nose: [], palate: [],
     score: 88, memo: '', photo: wine?.photo || ''
@@ -2056,6 +2222,12 @@ function openNoteForm({ wine = null, note = null } = {}) {
     <div class="g2">
       <label class="fl"><span class="lb">빈티지</span><input type="text" id="nVin" value="${esc(n.vintage)}"></label>
       <label class="fl"><span class="lb">시음일</span><input type="date" id="nDate" value="${esc(n.date)}"></label>
+    </div>
+    <div class="fl">
+      <span class="lb">시음 작성자</span>
+      <div class="pills" id="nAuthors">
+        ${members.map(m => `<button type="button" class="pill" data-nau="${esc(m)}" aria-pressed="${(n.author || me) === m}">👤 ${esc(m)}</button>`).join('')}
+      </div>
     </div>
     <div class="fl">
       <span class="lb">타입</span>
@@ -2096,6 +2268,12 @@ function openNoteForm({ wine = null, note = null } = {}) {
     b.onclick = () => {
       n.type = b.dataset.nt;
       $$('#nTypes .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+  });
+  $$('#nAuthors .pill', sh).forEach(b => {
+    b.onclick = () => {
+      n.author = b.dataset.nau;
+      $$('#nAuthors .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
     };
   });
   $$('[data-satp]', sh).forEach(box => {
@@ -2187,16 +2365,29 @@ function openFilterSheet() {
 }
 
 function openSettingsSheet() {
-  const cfg = loadPwaCfg();
+  const cfg = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
+  const me = getMyMember();
   const { sh, close } = openSheet('설정 · PWA 앱 설치 & 동기화', `
     <div class="pwa-box">
       <h3>📲 PWA 앱 설치 · 다중 기기 실시간 동기화</h3>
       <div class="status-row">
+        <span class="st-badge ok">👤 현재 기기 사용자: ${esc(me)}</span>
         <span class="st-badge ${isAiConfigured() ? 'ok' : ''}">AI(Gemini): ${isAiConfigured() ? '연결됨' : '키 필요'}</span>
         <span class="st-badge ${S.syncMode === 'cloud' ? 'ok' : ''}">동기화: ${esc(S.syncState)}</span>
       </div>
       <p class="hint">안드로이드 Chrome: 우측 상단 메뉴(⋮) → <b>홈 화면에 추가 / 앱 설치</b><br>아이폰 Safari: 하단 공유(↑) → <b>홈 화면에 추가</b></p>
     </div>
+
+    <fieldset class="fs">
+      <h3>👤 이 기기의 가족 멤버 프로필</h3>
+      <p class="hint" style="margin-bottom:8px">남편 폰은 <b>남편</b>, 아내 폰은 <b>아내</b>로 설정하면 셀러 재고는 공동 공유하고 시음기·위시리스트는 각자 필터링해 볼 수 있습니다.</p>
+      <div class="row gap wrapr">
+        <button type="button" class="pill" data-quickmem="남편" aria-pressed="${me === '남편'}">👨 남편</button>
+        <button type="button" class="pill" data-quickmem="아내" aria-pressed="${me === '아내'}">👩 아내</button>
+        <input type="text" id="sMember" value="${esc(me)}" placeholder="직접 이름 입력" style="flex:1;min-width:110px;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card)">
+        <button type="button" class="btn pri sm" id="btnSaveMember">프로필 적용</button>
+      </div>
+    </fieldset>
 
     ${!isCanvasEnv ? `<fieldset class="fs">
       <h3>다중 기기 동기화 설정 (독립 PWA용)</h3>
@@ -2227,22 +2418,39 @@ function openSettingsSheet() {
       </label>
       <div class="fl"><span class="lb">화면 테마</span>
         <select id="sTheme">
-          <option value="system" ${S.set.theme === 'system' ? 'selected' : ''}>시스템 설정 따름</option>
+          <option value="system" ${S.set.theme === 'system' ? 'selected' : ''}>시스템 자동</option>
           <option value="light" ${S.set.theme === 'light' ? 'selected' : ''}>라이트 모드</option>
           <option value="dark" ${S.set.theme === 'dark' ? 'selected' : ''}>다크 모드</option>
         </select>
       </div>
-      <button type="button" class="btn pri sm" id="btnSavePref">취향 · 이름 · 테마 저장</button>
+      <button type="button" class="btn full" id="btnSavePref">셀러 이름·취향 저장</button>
     </fieldset>
 
     <fieldset class="fs">
-      <h3>데이터 백업 & 복원 (JSON)</h3>
-      <div class="row gap wrapr">
-        <button type="button" class="btn sm" id="btnExport">📤 전체 데이터 내보내기</button>
-        <button type="button" class="btn sm" id="btnImport">📥 JSON 파일 가져오기</button>
+      <h3>데이터 백업 및 복원 (JSON)</h3>
+      <div class="row gap">
+        <button type="button" class="btn sm" style="flex:1" id="btnExport">📤 전체 데이터 내보내기</button>
+        <button type="button" class="btn sm" style="flex:1" id="btnImport">📥 백업 파일 불러오기</button>
       </div>
     </fieldset>
   `);
+
+  $$('[data-quickmem]', sh).forEach(b => {
+    b.onclick = () => {
+      $('#sMember', sh).value = b.dataset.quickmem;
+      $$('[data-quickmem]', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+  });
+
+  $('#btnSaveMember', sh).onclick = async () => {
+    const name = $('#sMember', sh).value.trim() || '남편';
+    const cur = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
+    savePwaCfg({ ...cur, memberName: name });
+    const nextMembers = [...new Set([...(S.set.members || ['남편', '아내']), name])];
+    await saveSet({ members: nextMembers });
+    toast(`이 기기 사용자를 '${name}'(으)로 설정했습니다.`);
+    renderAll();
+  };
 
   if (!isCanvasEnv) {
     $('#btnSavePwa', sh).onclick = async () => {
@@ -2260,7 +2468,8 @@ function openSettingsSheet() {
         }
       }
       cachedAutoModels = null;
-      savePwaCfg({ cellarCode: code, geminiApiKey: key, firebaseConfig: fbParsed });
+      const cur = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
+      savePwaCfg({ ...cur, cellarCode: code, geminiApiKey: key, firebaseConfig: fbParsed });
       await initSync();
       toast('설정을 저장하고 연결을 갱신했습니다!');
       renderAll();
@@ -2330,15 +2539,160 @@ function jumpToSlot(fullSlot) {
   S.tab = 'cellar';
   S.unitView = slotUnitOf(sid);
   S.flashSlot = sid;
+  S.peekSlot = sid;
   renderAll();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => { S.flashSlot = ''; renderBand(); }, 2300);
 }
 
+async function moveWineSlot(fromRaw, toRaw) {
+  const fromSid = normSlot(fromRaw);
+  const toSid = normSlot(toRaw);
+  if (!fromSid || !toSid || fromSid === toSid) return;
+
+  const slotMap = buildSlotMap();
+  const srcWine = slotMap.get(fromSid);
+  if (!srcWine) return;
+  const dstWine = slotMap.get(toSid);
+
+  S.moveFromSlot = '';
+  S.peekSlot = toSid;
+  S.flashSlot = toSid;
+
+  if (dstWine && dstWine.id === srcWine.id) {
+    toast('같은 와인이 보관된 칸입니다.');
+    renderBand();
+    return;
+  }
+
+  if (dstWine) {
+    const nextSrcSlots = (srcWine.slots || []).map(s => normSlot(s) === fromSid ? toSid : normSlot(s));
+    const nextDstSlots = (dstWine.slots || []).map(s => normSlot(s) === toSid ? fromSid : normSlot(s));
+    await saveDoc('wines', { ...srcWine, slots: nextSrcSlots, updatedAt: Date.now() });
+    await saveDoc('wines', { ...dstWine, slots: nextDstSlots, updatedAt: Date.now() });
+    toast(`⇄ '${srcWine.name}' ↔ '${dstWine.name}' 위치를 맞바꾸었습니다.`);
+  } else {
+    const nextSrcSlots = (srcWine.slots || []).map(s => normSlot(s) === fromSid ? toSid : normSlot(s));
+    await saveDoc('wines', { ...srcWine, slots: nextSrcSlots, updatedAt: Date.now() });
+    toast(`📍 '${srcWine.name}' → ${formatSlot(toSid)} 이동 완료!`);
+  }
+  setTimeout(() => { S.flashSlot = ''; renderBand(); }, 2000);
+}
+
 /* =========================================================
    8. 전역 이벤트 위임 & 초기화
    ========================================================= */
-document.addEventListener('click', e => {
+let dragSrcSlot = '';
+let touchDragSrc = '';
+let touchDragOver = '';
+let touchHoldTimer = null;
+let touchGhostEl = null;
+
+function cleanupTouchDrag() {
+  clearTimeout(touchHoldTimer);
+  touchHoldTimer = null;
+  if (touchGhostEl) { touchGhostEl.remove(); touchGhostEl = null; }
+  $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over'));
+  touchDragSrc = '';
+  touchDragOver = '';
+}
+
+document.addEventListener('dragstart', e => {
+  const btn = e.target.closest('.inf-cab [data-slot].occ');
+  if (!btn) return;
+  dragSrcSlot = btn.dataset.slot;
+  btn.classList.add('dragging');
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragSrcSlot);
+  }
+});
+
+document.addEventListener('dragover', e => {
+  const btn = e.target.closest('.inf-cab [data-slot]');
+  if (!btn || !dragSrcSlot) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  $$('.slot-btn.drop-over').forEach(el => { if (el !== btn) el.classList.remove('drop-over'); });
+  if (btn.dataset.slot !== dragSrcSlot) btn.classList.add('drop-over');
+});
+
+document.addEventListener('dragleave', e => {
+  const btn = e.target.closest('.inf-cab [data-slot]');
+  if (btn) btn.classList.remove('drop-over');
+});
+
+document.addEventListener('drop', async e => {
+  const btn = e.target.closest('.inf-cab [data-slot]');
+  if (!btn || !dragSrcSlot) return;
+  e.preventDefault();
+  const from = dragSrcSlot;
+  const to = btn.dataset.slot;
+  dragSrcSlot = '';
+  $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over'));
+  await moveWineSlot(from, to);
+});
+
+document.addEventListener('dragend', () => {
+  dragSrcSlot = '';
+  $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over'));
+});
+
+/* 모바일 터치 길게 눌러 드래그 & 드롭 지원 */
+document.addEventListener('touchstart', e => {
+  const btn = e.target.closest('.inf-cab [data-slot].occ');
+  if (!btn || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  const sid = btn.dataset.slot;
+  touchHoldTimer = setTimeout(() => {
+    touchDragSrc = sid;
+    btn.classList.add('dragging');
+    if (navigator.vibrate) try { navigator.vibrate(25); } catch {}
+    const w = buildSlotMap().get(sid);
+    touchGhostEl = document.createElement('div');
+    touchGhostEl.style.cssText = 'position:fixed;z-index:99;pointer-events:none;width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid #e0b257;box-shadow:0 8px 20px rgba(0,0,0,.65);background:#2b0710;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;transform:translate(-50%,-120%)';
+    touchGhostEl.innerHTML = w?.photo ? `<img src="${esc(w.photo)}" style="width:100%;height:100%;object-fit:cover">` : esc(shortWineBadge(w || {}));
+    touchGhostEl.style.left = t.clientX + 'px';
+    touchGhostEl.style.top = t.clientY + 'px';
+    document.body.appendChild(touchGhostEl);
+  }, 320);
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (!touchDragSrc) {
+    if (touchHoldTimer) { clearTimeout(touchHoldTimer); touchHoldTimer = null; }
+    return;
+  }
+  const t = e.touches[0];
+  if (!t) return;
+  e.preventDefault();
+  if (touchGhostEl) {
+    touchGhostEl.style.left = t.clientX + 'px';
+    touchGhostEl.style.top = t.clientY + 'px';
+  }
+  const under = document.elementFromPoint(t.clientX, t.clientY)?.closest('.inf-cab [data-slot]');
+  $$('.slot-btn.drop-over').forEach(el => { if (el !== under) el.classList.remove('drop-over'); });
+  if (under && under.dataset.slot !== touchDragSrc) {
+    under.classList.add('drop-over');
+    touchDragOver = under.dataset.slot;
+  } else {
+    touchDragOver = '';
+  }
+}, { passive: false });
+
+document.addEventListener('touchend', async () => {
+  if (touchDragSrc) {
+    const from = touchDragSrc;
+    const to = touchDragOver;
+    cleanupTouchDrag();
+    if (from && to && from !== to) await moveWineSlot(from, to);
+  } else {
+    cleanupTouchDrag();
+  }
+});
+document.addEventListener('touchcancel', cleanupTouchDrag);
+
+document.addEventListener('click', async e => {
   const actEl = e.target.closest('[data-act]');
   if (actEl) {
     const a = actEl.dataset.act;
@@ -2347,11 +2701,26 @@ document.addEventListener('click', e => {
     else if (a === 'settings') openSettingsSheet();
     else if (a === 'filter') openFilterSheet();
     else if (a === 'newnote') openNoteForm();
+    else if (a === 'togglelbl') { S.showDeckLabel = !S.showDeckLabel; renderBand(); }
+    else if (a === 'cancelmove') { S.moveFromSlot = ''; renderBand(); }
     return;
   }
 
+  const startMove = e.target.closest('[data-startmove]');
+  if (startMove) {
+    S.moveFromSlot = startMove.dataset.startmove;
+    renderBand();
+    return;
+  }
+
+  const mFlt = e.target.closest('[data-mflt]');
+  if (mFlt) { S.memberFilter = mFlt.dataset.mflt; renderCellarView(); return; }
+
+  const nmFlt = e.target.closest('[data-nmflt]');
+  if (nmFlt) { S.noteMemberFilter = nmFlt.dataset.nmflt; renderNotesView(); return; }
+
   const uBtn = e.target.closest('[data-uview]');
-  if (uBtn) { S.unitView = uBtn.dataset.uview; renderBand(); return; }
+  if (uBtn) { S.unitView = uBtn.dataset.uview; S.peekSlot = ''; renderBand(); return; }
 
   const rBtn = e.target.closest('[data-rview]');
   if (rBtn) { S.rowView = rBtn.dataset.rview; renderBand(); return; }
@@ -2368,9 +2737,19 @@ document.addEventListener('click', e => {
   const slotBtn = e.target.closest('.inf-cab [data-slot]');
   if (slotBtn) {
     const sid = slotBtn.dataset.slot;
+    if (S.moveFromSlot) {
+      if (S.moveFromSlot === sid) { S.moveFromSlot = ''; renderBand(); }
+      else { await moveWineSlot(S.moveFromSlot, sid); }
+      return;
+    }
     const w = buildSlotMap().get(sid);
-    if (w) openWineDetail(w.id);
-    else openWineForm({ presetSlot: sid });
+    if (w) {
+      if (S.peekSlot === sid) { S.peekSlot = ''; openWineDetail(w.id); }
+      else { S.peekSlot = sid; renderBand(); }
+    } else {
+      S.peekSlot = '';
+      openWineForm({ presetSlot: sid });
+    }
     return;
   }
 
