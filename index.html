@@ -168,6 +168,40 @@ svg { width: 21px; height: 21px; flex: none; }
 }
 .hero-seg button[aria-selected="true"] small { color: var(--brass); opacity: 1; font-weight: 700; }
 
+/* 첫 화면(홈 런처) — 와인 추가 & 와인 추억 초대형 강조 */
+.home-hero-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  margin: 14px 0 14px;
+}
+.home-hero-btn {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  min-height: 142px; padding: 20px 18px; border-radius: 20px; text-align: left;
+  border: 2px solid var(--wine); background: var(--wine); color: var(--wink);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--wine) 34%, transparent);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.home-hero-btn.mem {
+  background: linear-gradient(145deg, #3b1320 0%, #240b13 100%);
+  border-color: var(--brass); color: #fff7fa;
+  box-shadow: 0 8px 22px rgba(28, 8, 14, 0.34);
+}
+.home-hero-btn:active { transform: scale(.98); }
+.home-hero-btn .hh-ic { font-size: 2rem; line-height: 1; margin-bottom: 10px; }
+.home-hero-btn .hh-t { font: 700 1.48rem/1.2 'Noto Serif KR', serif; letter-spacing: -0.02em; }
+.home-hero-btn .hh-s { font-size: 0.9rem; opacity: .92; margin-top: 6px; line-height: 1.38; font-weight: 500; }
+.home-hero-btn.mem .hh-t { color: var(--brass); }
+
+.home-sub-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.home-sub-btn {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
+  min-height: 82px; padding: 14px; border-radius: 15px; text-align: left;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+.home-sub-btn b { font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+.home-sub-btn small { font-size: 0.82rem; color: var(--mut); }
+
 /* 삼성 인피니트 2대 나란히 그리드 */
 .cab-grid { display: grid; gap: 10px; }
 .cab-grid.both { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -495,12 +529,6 @@ select { height: 42px; border: 1px solid var(--line); border-radius: 10px; backg
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 14px; margin: 0; }
 .facts dt { font-size: 0.82rem; color: var(--mut); }
 .facts dd { margin: 0; font-weight: 600; font-size: 0.94rem; }
-.mem-photos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.mem-pitem { position: relative; width: 74px; height: 74px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
-.mem-pitem img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
-.mem-pitem button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; display: grid; place-items: center; }
-.thumb { position: relative; }
-.thumb-cnt { position: absolute; right: 3px; bottom: 3px; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; }
 
 .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0 16px; }
 .kpi { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
@@ -588,8 +616,6 @@ input[type="range"] { width: 100%; accent-color: var(--wine); height: 32px; }
 <input type="file" id="inBackGal" accept="image/*" hidden>
 <input type="file" id="inRefFile" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,image/*" hidden>
 <input type="file" id="inNoteImg" accept="image/*" hidden>
-<input type="file" id="inDrunkCam" accept="image/*" capture="environment" hidden>
-<input type="file" id="inDrunkGal" accept="image/*" multiple hidden>
 <input type="file" id="inJson" accept=".json,application/json" hidden>
 
 <script type="module">
@@ -976,12 +1002,16 @@ function parseFirebaseInput(text) {
   return parsed;
 }
 
+function homeIconSvg() {
+  return ic('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/>');
+}
+
 const DEF_SET = { taste: '', theme: 'system', unitNames: { L: '좌측 셀러', R: '우측 셀러' }, shops: [...DEF_SHOPS], members: ['Jason', 'Nicole'] };
 const freshF = () => ({ types: [], wins: [], units: [], shops: [], country: '', grape: '', vintage: '' });
 const S = {
   wines: [], notes: [], set: clone(DEF_SET),
   user: null, syncMode: 'local', syncState: '연결 중…',
-  tab: 'cellar', vault: 'cellar', statsMode: 'cellar', unitView: 'L', rowView: 'FB', showDeckLabel: true, flashSlot: '', peekSlot: '', moveFromSlot: '',
+  tab: 'home', vault: 'cellar', memSub: 'drunk', statsMode: 'cellar', unitView: 'L', rowView: 'FB', showDeckLabel: true, flashSlot: '', peekSlot: '', moveFromSlot: '',
   q: '', sort: 'recent', f: freshF(), memberFilter: 'ALL', nq: '', noteMemberFilter: 'ALL', dq: '', dc: 'all'
 };
 
@@ -1549,19 +1579,20 @@ function renderBand() {
     <div class="bh">
       <h1>나의 와인 셀러 <small style="font-size:12px;font-weight:600;color:var(--brass);vertical-align:middle">v2.5</small></h1>
       <p class="bs">
-        <span>보유 <b>${totalBottles}</b> / 202병</span>
+        ${S.tab === 'cellar' ? `<span>보유 <b>${totalBottles}</b> / 202병</span>
         <span>·</span>
-        <span>추정 가치 <b>${man(totalValue)}</b></span>
+        <span>추정 가치 <b>${man(totalValue)}</b></span>` : ''}
         <span class="sync-pill">👤 ${esc(me)}</span>
         <span class="sync-pill">${esc(S.syncState)}</span>
       </p>
       <div class="top-acts">
+        ${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠<span>홈으로</span></button>` : ''}
         <button type="button" class="top-btn" data-act="scan">${ICON.plus}<span>와인 추가</span></button>
         <button type="button" class="gear" data-act="settings" aria-label="설정">${ICON.cog}</button>
       </div>
     </div>
 
-    ${S.tab === 'cellar' ? `
+    ${S.tab === 'cellar' && S.vault === 'cellar' ? `
       <div class="unit-seg" role="tablist">
         <button type="button" role="tab" aria-selected="${S.unitView === 'L'}" data-uview="L">🗄️ ${esc(uNames.L || '좌측 셀러')}</button>
         <button type="button" role="tab" aria-selected="${S.unitView === 'R'}" data-uview="R">🗄️ ${esc(uNames.R || '우측 셀러')}</button>
@@ -1611,6 +1642,54 @@ function renderBand() {
       </div>
     ` : ''}
   </div>`;
+}
+
+function renderHomeView() {
+  const cellarWines = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0));
+  const totalBottles = cellarWines.reduce((s, w) => s + (+w.qty || 0), 0);
+  const drunkCount = S.wines.filter(w => {
+    const v = w.vault || 'cellar';
+    return v === 'drunk' || (v === 'cellar' && !(+w.qty > 0));
+  }).length;
+  const wishCount = S.wines.filter(w => w.vault === 'wish').length;
+
+  $('#view').innerHTML = `
+    <div class="home-hero-grid">
+      <button type="button" class="home-hero-btn" data-act="scan">
+        <span class="hh-ic">📷</span>
+        <div>
+          <div class="hh-t">와인 추가</div>
+          <div class="hh-s">라벨 스캔 · AI 분석<br>셀러 입고 및 바로 기록</div>
+        </div>
+      </button>
+      <button type="button" class="home-hero-btn mem" data-act="gomemory">
+        <span class="hh-ic">🥂</span>
+        <div>
+          <div class="hh-t">와인 추억</div>
+          <div class="hh-s">마신 와인 ${drunkCount}종 · 시음기 ${S.notes.length}편<br>모임 · 사진 · 동반자 기록</div>
+        </div>
+      </button>
+    </div>
+
+    <div class="home-sub-grid">
+      <button type="button" class="home-sub-btn" data-act="gocellardeck">
+        <b>🗄️ 내 와인 셀러</b>
+        <small>보유 ${totalBottles} / 202병 · 위치 검색</small>
+      </button>
+      <button type="button" class="home-sub-btn" data-act="gowish">
+        <b>⭐ 위시리스트</b>
+        <small>사고 싶은 와인 ${wishCount}종</small>
+      </button>
+      <button type="button" class="home-sub-btn" data-act="tab" data-tab="stats">
+        <b>📊 셀러 · 시음 통계</b>
+        <small>보유 & 마신 와인 분포</small>
+      </button>
+      <button type="button" class="home-sub-btn" data-act="tab" data-tab="dict">
+        <b>📖 와인 사전 · 공부</b>
+        <small>WSET 용어 & WineBook</small>
+      </button>
+    </div>
+  `;
 }
 
 function renderCellarView() {
@@ -1707,13 +1786,10 @@ function renderCellarView() {
         const hasNote = S.notes.some(n => n.wineId === w.id);
         const slotBadges = (w.slots || []).slice(0, 2).map(s => `<span class="loc-jump" data-jump="${esc(normSlot(s))}">${esc(formatSlot(s))}</span>`).join('');
         const needLocBadge = (v === 'cellar' && !(w.slots || []).length) ? `<span class="loc-need" data-assignslot="${esc(w.id)}">📍 위치 지정 필요</span>` : '';
-        const drunkPics = Array.isArray(w.drunkPhotos) ? w.drunkPhotos : [];
-        const cardThumb = (v === 'drunk' && drunkPics.length) ? drunkPics[0] : w.photo;
         return `<div class="cw">
           <button type="button" class="card" data-open="${esc(w.id)}">
             <div class="thumb">
-              ${cardThumb ? `<img src="${esc(cardThumb)}" alt="${esc(w.name)}" loading="lazy">` : `<div class="b" style="--c:${tp.c}"></div>`}
-              ${v === 'drunk' && drunkPics.length > 1 ? `<span class="thumb-cnt">+${drunkPics.length - 1}</span>` : ''}
+              ${w.photo ? `<img src="${esc(w.photo)}" alt="${esc(w.name)}" loading="lazy">` : `<div class="b" style="--c:${tp.c}"></div>`}
             </div>
             <div class="cb">
               <div class="prod">${esc(w.producer || tp.k)}</div>
@@ -1777,13 +1853,8 @@ function renderNotesView() {
       ${list.length ? list.map(n => {
         const aromaTxt = [...(n.nose || []).slice(0, 3), ...(n.palate || []).slice(0, 3)].join(', ');
         const extraTxt = [n.companions ? '👥 ' + n.companions : '', n.broughtBy ? '🎁 ' + n.broughtBy : '', n.memo].filter(Boolean).join(' · ');
-        const notePics = Array.isArray(n.drunkPhotos) ? n.drunkPhotos : [];
-        const noteThumb = notePics[0] || n.photo;
         return `<button type="button" class="card" data-opennote="${esc(n.id)}">
-          <div class="thumb">
-            ${noteThumb ? `<img src="${esc(noteThumb)}" alt="">` : `<div class="b" style="--c:${TYPES[n.type]?.c || '#8b1c3a'}"></div>`}
-            ${notePics.length > 1 ? `<span class="thumb-cnt">+${notePics.length - 1}</span>` : ''}
-          </div>
+          <div class="thumb">${n.photo ? `<img src="${esc(n.photo)}" alt="">` : `<div class="b" style="--c:${TYPES[n.type]?.c || '#8b1c3a'}"></div>`}</div>
           <div class="cb">
             <div class="prod"><span class="mem-badge">👤 ${esc(n.author || me)}</span> ${esc(n.date || '')} ${n.occasion ? `· 🎉 ${esc(n.occasion)}` : ''} ${n.place ? `· 📍 ${esc(n.place)}` : ''} ${n.quality ? `· ${esc(n.quality)}` : ''}</div>
             <div class="nm">${esc(n.wineName || '무제 시음기')} <span class="vin">${esc(n.vintage || '')}</span></div>
@@ -1987,10 +2058,10 @@ function renderDictView() {
 
 function renderTabs() {
   const tabs = [
+    ['home', '홈', homeIconSvg()],
     ['cellar', '셀러', ICON.rack],
-    ['notes', '시음기', ICON.glass],
-    ['stats', '통계', ICON.chart],
-    ['dict', '사전', ICON.book]
+    ['notes', '추억', ICON.glass],
+    ['stats', '통계', ICON.chart]
   ];
   $$('.tabs .tab').forEach((btn, idx) => {
     const [k, label, svg] = tabs[idx];
@@ -2004,7 +2075,8 @@ function renderTabs() {
 function renderAll() {
   renderBand();
   renderTabs();
-  if (S.tab === 'cellar') renderCellarView();
+  if (S.tab === 'home') renderHomeView();
+  else if (S.tab === 'cellar') renderCellarView();
   else if (S.tab === 'notes') renderNotesView();
   else if (S.tab === 'stats') renderStatsView();
   else renderDictView();
@@ -2048,14 +2120,13 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     country: '', region: '', grapes: '', abv: '',
     vault: 'cellar', qty: 1, slots: presetSlot ? [normSlot(presetSlot)] : [],
     owner: me,
-    drunkDate: today(), drunkPlace: '', drunkOccasion: '', drunkWith: '', broughtBy: '', drunkPhotos: [],
+    drunkDate: today(), drunkPlace: '', drunkOccasion: '', drunkWith: '', broughtBy: '',
     paidPrice: '', marketPrice: '', shop: '', buyDate: today(),
     winFrom: '', winTo: '', vivino: '', ws: '', rp: '',
     pairing: '', serveTemp: '', decanting: '',
     wineryNote: '', anecdote: '', labelStory: '', briefing: '',
     photo: '', thumbPhoto: '', createdAt: Date.now()
   };
-  if (!Array.isArray(form.drunkPhotos)) form.drunkPhotos = [];
   let frontImg = form.photo ? { dataUrl: form.photo, thumbUrl: form.thumbPhoto || '' } : null;
   let backImg = null;
   let refFile = null;
@@ -2210,53 +2281,70 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
           <label class="fl"><span class="lb">🎁 누가 가져온 와인</span><input type="text" id="fBroughtBy" value="${esc(form.broughtBy || '')}" placeholder="예: 내 셀러, ○○님 지참, 선물"></label>
         </div>
         <label class="fl"><span class="lb">👥 함께 마신 사람</span><input type="text" id="fDrunkWith" value="${esc(form.drunkWith || '')}" placeholder="예: Nicole, 대학 동기들, 가족 모임"></label>
-        <div class="fl">
-          <span class="lb">📸 마신 날 추억 사진 (최대 4장 · 목록 섬네일 표시)</span>
-          <div class="row gap">
-            <button type="button" class="btn sm" id="btnDrunkCam">${ICON.cam}<span>촬영</span></button>
-            <button type="button" class="btn sm" id="btnDrunkGal">${ICON.img}<span>앨범 선택</span></button>
-          </div>
-          <div class="mem-photos" id="drunkPhotoList">
-            ${(form.drunkPhotos || []).map((src, idx) => `<div class="mem-pitem"><img src="${esc(src)}" alt="추억 사진"><button type="button" data-deldp="${idx}">✕</button></div>`).join('')}
-          </div>
-        </div>
       </div>
     </div>
   `, `<button type="button" class="btn ghost" data-cancel>취소</button><button type="button" class="btn pri" id="btnSaveWine">저장하기</button>`);
 
   sh.querySelector('[data-cancel]').onclick = close;
 
-  const renderDrunkPhotos = () => {
-    const box = $('#drunkPhotoList', sh);
-    if (!box) return;
-    box.innerHTML = (form.drunkPhotos || []).map((src, idx) => `<div class="mem-pitem"><img src="${esc(src)}" alt="추억 사진"><button type="button" data-deldp="${idx}">✕</button></div>`).join('');
-    $$('[data-deldp]', box).forEach(b => {
-      b.onclick = () => {
-        form.drunkPhotos.splice(Number(b.dataset.deldp), 1);
-        renderDrunkPhotos();
-      };
-    });
+  const updatePhotoUi = () => {
+    $('#fPrev', sh).innerHTML = frontImg ? `<img src="${esc(frontImg.dataUrl)}" alt="앞 라벨">` : '앞 라벨 사진';
+    $('#btnFDel', sh).hidden = !frontImg;
+    $('#bPrev', sh).innerHTML = backImg ? `<img src="${esc(backImg.dataUrl)}" alt="뒤 라벨">` : '뒤 라벨(도수·수입사)';
+    $('#btnBDel', sh).hidden = !backImg;
   };
-  renderDrunkPhotos();
 
-  const addDrunkPhotoFiles = async (files) => {
-    for (const f of Array.from(files || [])) {
-      if ((form.drunkPhotos || []).length >= 4) { toast('추억 사진은 최대 4장까지 추가할 수 있습니다.'); break; }
+  const bindFile = (btnId, inputSel, isFront) => {
+    $(btnId, sh).onclick = () => {
+      const inp = $(inputSel);
+      inp.value = '';
+      inp.onchange = async () => {
+        const f = inp.files?.[0];
+        if (!f) return;
+        try {
+          const resized = await resizeImage(f, 800, 0.78);
+          if (isFront) frontImg = resized; else backImg = resized;
+          updatePhotoUi();
+        } catch { toast('이미지를 불러오지 못했습니다.'); }
+      };
+      inp.click();
+    };
+  };
+  bindFile('#btnFCam', '#inFrontCam', true);
+  bindFile('#btnFGal', '#inFrontGal', true);
+  bindFile('#btnBCam', '#inBackCam', false);
+  bindFile('#btnBGal', '#inBackGal', false);
+  $('#btnFDel', sh).onclick = () => { frontImg = null; updatePhotoUi(); };
+  $('#btnBDel', sh).onclick = () => { backImg = null; updatePhotoUi(); };
+
+  $('#btnRefFile', sh).onclick = () => {
+    const inp = $('#inRefFile');
+    inp.value = '';
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
       try {
-        const r = await resizeImage(f, 720, 0.75);
-        form.drunkPhotos.push(r.dataUrl);
-      } catch {}
-    }
-    renderDrunkPhotos();
-  };
-  $('#btnDrunkCam', sh).onclick = () => {
-    const inp = $('#inDrunkCam'); inp.value = '';
-    inp.onchange = () => addDrunkPhotoFiles(inp.files);
-    inp.click();
-  };
-  $('#btnDrunkGal', sh).onclick = () => {
-    const inp = $('#inDrunkGal'); inp.value = '';
-    inp.onchange = () => addDrunkPhotoFiles(inp.files);
+        if (f.type.startsWith('image/')) {
+          const r = await resizeImage(f, 1200, 0.85);
+          refFile = { name: f.name, base64: r.base64, mime: r.mime };
+        } else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+          if (f.size > 6 * 1024 * 1024) { toast('PDF 파일은 6MB 이하로 첨부해 주세요.'); return; }
+          const dataUrl = await new Promise((res, rej) => {
+            const rd = new FileReader();
+            rd.onload = () => res(rd.result);
+            rd.onerror = rej;
+            rd.readAsDataURL(f);
+          });
+          refFile = { name: f.name, base64: String(dataUrl).split(',')[1], mime: 'application/pdf' };
+        } else {
+          const text = await f.text();
+          refFile = { name: f.name, text };
+        }
+        $('#refFileName', sh).textContent = `첨부됨: ${f.name}`;
+        $('#btnRefClear', sh).hidden = false;
+        toast('참고 파일이 준비되었습니다. AI 분석을 눌러 주세요.');
+      } catch { toast('참고 파일을 읽지 못했습니다.'); }
+    };
     inp.click();
   };
   $('#btnRefClear', sh).onclick = () => {
@@ -2408,7 +2496,6 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       drunkOccasion: $('#fDrunkOcc', sh)?.value.trim() || '',
       drunkWith: $('#fDrunkWith', sh)?.value.trim() || '',
       broughtBy: $('#fBroughtBy', sh)?.value.trim() || '',
-      drunkPhotos: form.drunkPhotos || [],
       qty: qtyVal,
       slots: vMode === 'cellar' ? (form.slots || []) : [],
       photo: frontImg?.dataUrl || '',
@@ -2574,7 +2661,8 @@ function openWineDetail(wineId) {
     </div>
 
     ${w.briefing ? `<div class="dsec"><h3>술자리 1분 브리핑</h3><p class="quote">${esc(w.briefing)}</p></div>` : ''}
-    ${(w.drunkDate || w.drunkPlace || w.drunkOccasion || w.drunkWith || w.broughtBy || (w.drunkPhotos && w.drunkPhotos.length)) ? `<div class="dsec">
+
+    ${(w.drunkDate || w.drunkPlace || w.drunkOccasion || w.drunkWith || w.broughtBy) ? `<div class="dsec">
       <h3>🥂 마신 날의 기록 · 모임 추억</h3>
       <dl class="facts">
         <div><dt>📅 언제 (마신 날)</dt><dd>${esc(w.drunkDate || '—')}</dd></div>
@@ -2583,7 +2671,6 @@ function openWineDetail(wineId) {
         <div><dt>🎁 누가 가져온 와인</dt><dd>${esc(w.broughtBy || '—')}</dd></div>
         <div style="grid-column:1 / -1"><dt>👥 누구와 함께</dt><dd>${esc(w.drunkWith || '—')}</dd></div>
       </dl>
-      ${(w.drunkPhotos && w.drunkPhotos.length) ? `<div class="mem-photos" style="margin-top:10px">${w.drunkPhotos.map((src, idx) => `<div class="mem-pitem" style="width:86px;height:86px"><img src="${esc(src)}" data-viewdp="${idx}" alt="추억 사진"></div>`).join('')}</div>` : ''}
     </div>` : ''}
 
     <div class="dsec">
@@ -2625,15 +2712,6 @@ function openWineDetail(wineId) {
 
   $$('[data-djump]', sh).forEach(b => {
     b.onclick = () => { close(); jumpToSlot(b.dataset.djump); };
-  });
-  $$('[data-viewdp]', sh).forEach(img => {
-    img.onclick = () => {
-      const dlg = document.createElement('div');
-      dlg.className = 'dlg';
-      dlg.innerHTML = `<div class="dlgbox" style="max-width:460px;padding:12px"><img src="${esc(img.src)}" style="width:100%;max-height:72vh;object-fit:contain;border-radius:12px;display:block"><button type="button" class="btn full sm" style="margin-top:10px">닫기</button></div>`;
-      dlg.onclick = () => dlg.remove();
-      document.body.appendChild(dlg);
-    };
   });
   $$('[data-dnid]', sh).forEach(b => {
     b.onclick = () => {
@@ -2699,11 +2777,9 @@ function openNoteForm({ wine = null, note = null } = {}) {
     occasion: wine?.drunkOccasion || '',
     companions: wine?.drunkWith || '',
     broughtBy: wine?.broughtBy || '',
-    drunkPhotos: clone(wine?.drunkPhotos || []),
     nose: [], palate: [],
     score: 88, memo: '', photo: wine?.photo || ''
   };
-  if (!Array.isArray(n.drunkPhotos)) n.drunkPhotos = [];
 
   const { sh, close } = openSheet(note ? '시음 노트 수정' : 'WSET 시음 노트 작성', `
     <label class="fl"><span class="lb">와인명 *</span><input type="text" id="nName" value="${esc(n.wineName)}"></label>
@@ -2718,14 +2794,6 @@ function openNoteForm({ wine = null, note = null } = {}) {
     <div class="g2">
       <label class="fl"><span class="lb">👥 누구와 함께</span><input type="text" id="nCompanions" value="${esc(n.companions || '')}" placeholder="예: Nicole, 지인들"></label>
       <label class="fl"><span class="lb">🎁 누가 가져온 와인</span><input type="text" id="nBroughtBy" value="${esc(n.broughtBy || '')}" placeholder="예: 내 셀러, ○○님 지참"></label>
-    </div>
-    <div class="fl">
-      <span class="lb">📸 마신 날 추억 사진 (최대 4장)</span>
-      <div class="row gap">
-        <button type="button" class="btn sm" id="btnNoteCam">${ICON.cam}<span>촬영</span></button>
-        <button type="button" class="btn sm" id="btnNoteGal">${ICON.img}<span>앨범 선택</span></button>
-      </div>
-      <div class="mem-photos" id="notePhotoList"></div>
     </div>
     <div class="fl">
       <span class="lb">시음 작성자</span>
@@ -2767,40 +2835,6 @@ function openNoteForm({ wine = null, note = null } = {}) {
       <label class="fl" style="margin-top:8px"><span class="lb">시음 메모 · 페어링 후기</span><textarea rows="3" id="nMemo" placeholder="여운, 음식과의 조화, 재구매 의사 등">${esc(n.memo || '')}</textarea></label>
     </fieldset>
   `, `${note ? `<button type="button" class="btn danger" id="btnDelNote">삭제</button>` : ''}<button type="button" class="btn pri" id="btnSaveNote">시음기 저장</button>`);
-
-  const renderNotePhotos = () => {
-    const box = $('#notePhotoList', sh);
-    if (!box) return;
-    box.innerHTML = (n.drunkPhotos || []).map((src, idx) => `<div class="mem-pitem"><img src="${esc(src)}" alt="추억 사진"><button type="button" data-delnp="${idx}">✕</button></div>`).join('');
-    $$('[data-delnp]', box).forEach(b => {
-      b.onclick = () => {
-        n.drunkPhotos.splice(Number(b.dataset.delnp), 1);
-        renderNotePhotos();
-      };
-    });
-  };
-  renderNotePhotos();
-
-  const addNotePhotoFiles = async (files) => {
-    for (const f of Array.from(files || [])) {
-      if ((n.drunkPhotos || []).length >= 4) { toast('추억 사진은 최대 4장까지 추가할 수 있습니다.'); break; }
-      try {
-        const r = await resizeImage(f, 720, 0.75);
-        n.drunkPhotos.push(r.dataUrl);
-      } catch {}
-    }
-    renderNotePhotos();
-  };
-  $('#btnNoteCam', sh).onclick = () => {
-    const inp = $('#inDrunkCam'); inp.value = '';
-    inp.onchange = () => addNotePhotoFiles(inp.files);
-    inp.click();
-  };
-  $('#btnNoteGal', sh).onclick = () => {
-    const inp = $('#inDrunkGal'); inp.value = '';
-    inp.onchange = () => addNotePhotoFiles(inp.files);
-    inp.click();
-  };
 
   $$('#nTypes .pill', sh).forEach(b => {
     b.onclick = () => {
@@ -2868,7 +2902,6 @@ function openNoteForm({ wine = null, note = null } = {}) {
       occasion: noteOccasion,
       companions: noteCompanions,
       broughtBy: noteBroughtBy,
-      drunkPhotos: n.drunkPhotos || [],
       memo: $('#nMemo', sh).value.trim(),
       updatedAt: Date.now()
     });
@@ -2883,7 +2916,6 @@ function openNoteForm({ wine = null, note = null } = {}) {
           drunkOccasion: noteOccasion || linkedWine.drunkOccasion || '',
           drunkWith: noteCompanions || linkedWine.drunkWith || '',
           broughtBy: noteBroughtBy || linkedWine.broughtBy || '',
-          drunkPhotos: (n.drunkPhotos && n.drunkPhotos.length) ? n.drunkPhotos : (linkedWine.drunkPhotos || []),
           updatedAt: Date.now()
         });
       }
@@ -3299,7 +3331,15 @@ document.addEventListener('click', async e => {
   const actEl = e.target.closest('[data-act]');
   if (actEl) {
     const a = actEl.dataset.act;
-    if (a === 'tab') { S.tab = actEl.dataset.tab; renderAll(); }
+    if (a === 'tab') {
+      S.tab = actEl.dataset.tab;
+      if (S.tab === 'notes') { S.vault = 'drunk'; S.memSub = 'drunk'; }
+      renderAll();
+    }
+    else if (a === 'gohome') { S.tab = 'home'; renderAll(); }
+    else if (a === 'gomemory') { S.tab = 'notes'; S.vault = 'drunk'; S.memSub = 'drunk'; renderAll(); }
+    else if (a === 'gocellardeck') { S.tab = 'cellar'; S.vault = 'cellar'; renderAll(); }
+    else if (a === 'gowish') { S.tab = 'cellar'; S.vault = 'wish'; renderAll(); }
     else if (a === 'scan') openWineForm();
     else if (a === 'settings') openSettingsSheet();
     else if (a === 'filter') openFilterSheet();
