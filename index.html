@@ -118,20 +118,20 @@ svg { width: 21px; height: 21px; flex: none; }
 /* 상단 밴드 */
 .band { background: linear-gradient(180deg, #2b0710 0%, #1c0d12 42%, #141112 100%); color: var(--bink); padding-bottom: 16px; }
 .bh { position: relative; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: 10px; }
-.bh h1 { margin: 0; padding-right: 122px; font: 700 1.58rem/1.18 'Noto Serif KR', serif; letter-spacing: -0.01em; }
+.bh h1 { margin: 0; padding-right: 196px; font: 700 1.38rem/1.22 'Noto Serif KR', serif; letter-spacing: -0.02em; word-break: keep-all; }
 .bs { margin: 6px 0 0; color: var(--bmut); font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bs b { color: var(--bink); font-weight: 700; }
 .sync-pill {
   display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem;
   padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--bink);
 }
-.top-acts { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: max(12px, 3.6vw); display: flex; align-items: center; gap: 4px; }
+.top-acts { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: max(12px, 3.6vw); display: flex; align-items: center; gap: 4px; }
 .top-btn {
-  height: 38px; padding: 0 11px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px;
-  background: rgba(255,255,255,.08); color: var(--bink); font-size: 0.85rem; font-weight: 600;
-  display: inline-flex; align-items: center; gap: 4px;
+  height: 36px; padding: 0 9px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px;
+  background: rgba(255,255,255,.08); color: var(--bink); font-size: 0.82rem; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
 }
-.gear { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; }
+.gear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; }
 
 /* 셀러 선택 & 앞/뒷줄 토글 */
 .unit-seg, .row-seg {
@@ -1577,7 +1577,7 @@ function renderBand() {
 
   $('#band').innerHTML = `<div class="wrap">
     <div class="bh">
-      <h1>나의 와인 셀러 <small style="font-size:12px;font-weight:600;color:var(--brass);vertical-align:middle">v2.5</small></h1>
+      <h1>나의 와인 셀러 <small style="font-size:11px;font-weight:600;color:var(--brass);vertical-align:middle">v2.6</small></h1>
       <p class="bs">
         ${S.tab === 'cellar' ? `<span>보유 <b>${totalBottles}</b> / 202병</span>
         <span>·</span>
@@ -1586,8 +1586,8 @@ function renderBand() {
         <span class="sync-pill">${esc(S.syncState)}</span>
       </p>
       <div class="top-acts">
-        ${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠<span>홈으로</span></button>` : ''}
-        <button type="button" class="top-btn" data-act="scan">${ICON.plus}<span>와인 추가</span></button>
+        ${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠<span>홈</span></button>` : ''}
+        <button type="button" class="top-btn" data-act="scan">${ICON.plus}<span>추가</span></button>
         <button type="button" class="gear" data-act="settings" aria-label="설정">${ICON.cog}</button>
       </div>
     </div>
@@ -1825,6 +1825,20 @@ function renderNotesView() {
   const q = S.nq.trim().toLowerCase();
   const me = getMyMember();
   const members = getAllMembers();
+  const isTastingSub = S.memSub === 'tasting';
+
+  const drunkWines = S.wines
+    .filter(w => {
+      const v = w.vault || 'cellar';
+      if (!(v === 'drunk' || (v === 'cellar' && !(+w.qty > 0)))) return false;
+      if (S.noteMemberFilter === 'ME' && (w.owner || me) !== me) return false;
+      if (S.noteMemberFilter !== 'ALL' && S.noteMemberFilter !== 'ME' && (w.owner || '') !== S.noteMemberFilter) return false;
+      if (!q) return true;
+      const fields = [w.name, w.producer, w.country, w.region, w.grapes, w.vintage, w.owner, w.drunkDate, w.drunkPlace, w.drunkOccasion, w.drunkWith, w.broughtBy, w.briefing];
+      return fields.some(x => String(x || '').toLowerCase().includes(q));
+    })
+    .sort((a, b) => String(b.drunkDate || '').localeCompare(String(a.drunkDate || '')) || ((b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)));
+
   const list = [...S.notes]
     .filter(n => {
       if (S.noteMemberFilter === 'ME' && (n.author || me) !== me) return false;
@@ -1834,22 +1848,69 @@ function renderNotesView() {
     })
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
+  const totalDrunkCount = S.wines.filter(w => (w.vault || 'cellar') === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0))).length;
+
   $('#view').innerHTML = `
+    <div class="hero-seg" role="tablist" aria-label="와인 추억 구분">
+      <button type="button" role="tab" aria-selected="${!isTastingSub}" data-msub="drunk">
+        <span>🥂 마신 와인 기록</span>
+        <small>${totalDrunkCount}종</small>
+      </button>
+      <button type="button" role="tab" aria-selected="${isTastingSub}" data-msub="tasting">
+        <span>📝 WSET 시음기</span>
+        <small>${S.notes.length}편</small>
+      </button>
+    </div>
+
     <div class="tool">
       <label class="search">
         ${ICON.search}
-        <input type="search" id="nqIn" placeholder="시음기 와인명, 아로마, 메모 검색" value="${esc(S.nq)}">
+        <input type="search" id="nqIn" placeholder="${isTastingSub ? '시음기 와인명, 아로마, 메모 검색' : '와인명, 모임, 장소, 함께한 사람, 가져온 분 검색'}" value="${esc(S.nq)}">
       </label>
-      <button type="button" class="btn pri sm" data-act="newnote">${ICON.plus}<span>새 시음기</span></button>
+      ${isTastingSub
+        ? `<button type="button" class="btn pri sm" data-act="newnote">${ICON.plus}<span>새 시음기</span></button>`
+        : `<button type="button" class="btn pri sm" data-act="scan">${ICON.plus}<span>마신 와인 등록</span></button>`}
     </div>
     <div class="mem-bar">
       <div class="chips">
-        <button type="button" class="chip ${S.noteMemberFilter === 'ALL' ? 'on' : ''}" data-nmflt="ALL">가족 전체 (${S.notes.length})</button>
-        <button type="button" class="chip ${S.noteMemberFilter === 'ME' ? 'on' : ''}" data-nmflt="ME">👤 내 시음기 (${esc(me)})</button>
+        <button type="button" class="chip ${S.noteMemberFilter === 'ALL' ? 'on' : ''}" data-nmflt="ALL">가족 전체</button>
+        <button type="button" class="chip ${S.noteMemberFilter === 'ME' ? 'on' : ''}" data-nmflt="ME">👤 내 기록 (${esc(me)})</button>
         ${members.filter(m => m !== me).map(m => `<button type="button" class="chip ${S.noteMemberFilter === m ? 'on' : ''}" data-nmflt="${esc(m)}">👤 ${esc(m)}</button>`).join('')}
       </div>
     </div>
-    <div class="list" style="margin-top:6px">
+
+    ${!isTastingSub ? `<div class="list" style="margin-top:6px">
+      ${drunkWines.length ? drunkWines.map(w => {
+        const tp = TYPES[w.type] || TYPES.red;
+        const hasNote = S.notes.some(n => n.wineId === w.id);
+        return `<div class="cw">
+          <button type="button" class="card" data-open="${esc(w.id)}">
+            <div class="thumb">
+              ${w.photo ? `<img src="${esc(w.photo)}" alt="${esc(w.name)}" loading="lazy">` : `<div class="b" style="--c:${tp.c}"></div>`}
+            </div>
+            <div class="cb">
+              <div class="prod">${esc(w.producer || tp.k)}</div>
+              <div class="nm">${esc(w.name)} <span class="vin">${esc(w.vintage || 'NV')}</span></div>
+              <div class="meta">${esc([w.country, w.region].filter(Boolean).join(' · ') || w.grapes || '')}</div>
+              <div class="tags">
+                <i class="v-drunk">마심${w.drunkDate ? ' · ' + esc(w.drunkDate) : ''}</i>
+                ${w.owner ? `<span class="mem-badge">👤 ${esc(w.owner)}</span>` : ''}
+                ${w.drunkOccasion ? `<i>🎉 ${esc(w.drunkOccasion)}</i>` : ''}
+                ${w.drunkPlace ? `<i>📍 ${esc(w.drunkPlace)}</i>` : ''}
+                ${w.drunkWith ? `<i>👥 ${esc(w.drunkWith)}</i>` : ''}
+                ${w.broughtBy ? `<i>🎁 ${esc(w.broughtBy)}</i>` : ''}
+              </div>
+            </div>
+            <div class="vv">
+              ${w.vivino ? `<b>${Number(w.vivino).toFixed(1)}</b><small>Vivino</small>` : `<b class="none">—</b><small>${won(w.paidPrice ?? w.marketPrice)}</small>`}
+            </div>
+          </button>
+          <div class="cq">
+            <button type="button" class="qa ${hasNote ? 'done' : ''}" data-qnote="${esc(w.id)}" title="시음 노트 작성">${ICON.glass}</button>
+          </div>
+        </div>`;
+      }).join('') : `<div class="empty">아직 기록된 마신 와인이 없습니다.<br><small>상단 <b>+ 마신 와인 등록</b>을 누르거나 셀러 와인 상세에서 <b>1병 마심 기록</b>을 눌러 보세요.</small></div>`}
+    </div>` : `<div class="list" style="margin-top:6px">
       ${list.length ? list.map(n => {
         const aromaTxt = [...(n.nose || []).slice(0, 3), ...(n.palate || []).slice(0, 3)].join(', ');
         const extraTxt = [n.companions ? '👥 ' + n.companions : '', n.broughtBy ? '🎁 ' + n.broughtBy : '', n.memo].filter(Boolean).join(' · ');
@@ -1865,7 +1926,7 @@ function renderNotesView() {
           </div>
         </button>`;
       }).join('') : `<div class="empty">작성된 시음 노트가 없습니다.<br><small>와인 카드 오른쪽 잔 아이콘이나 <b>+ 새 시음기</b>를 눌러 기록해 보세요.</small></div>`}
-    </div>
+    </div>`}
   `;
 }
 
@@ -2964,6 +3025,7 @@ function openFilterSheet() {
 function openSettingsSheet() {
   const cfg = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
   const me = getMyMember();
+  const isPwaConfigured = Boolean(cfg.geminiApiKey && cfg.firebaseConfig?.projectId);
   const { sh, close } = openSheet('설정 · PWA 앱 설치 & 동기화', `
     <div class="pwa-box">
       <h3>📲 PWA 앱 설치 · 다중 기기 실시간 동기화</h3>
@@ -2987,20 +3049,25 @@ function openSettingsSheet() {
     </fieldset>
 
     ${!isCanvasEnv ? `<fieldset class="fs">
-      <h3>다중 기기 동기화 설정 (독립 PWA용)</h3>
-      <label class="fl"><span class="lb">셀러 동기화 코드 (여러 기기가 같은 코드를 쓰면 실시간 공유)</span>
-        <input type="text" id="sCode" value="${esc(cfg.cellarCode || 'home-cellar-01')}" placeholder="home-cellar-01">
-      </label>
-      <label class="fl"><span class="lb">Google AI Studio Gemini API Key</span>
-        <input type="password" id="sApiKey" value="${esc(cfg.geminiApiKey || '')}" placeholder="AIza...">
-      </label>
-      <label class="fl"><span class="lb">Firebase 웹 설정 (JSON 또는 const firebaseConfig = {...} 그대로 붙여넣기)</span>
-        <textarea rows="4" id="sFbCfg" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };'>${cfg.firebaseConfig ? esc(JSON.stringify(cfg.firebaseConfig, null, 2)) : ''}</textarea>
-      </label>
-      <div class="row gap wrapr">
-        <button type="button" class="btn pri" id="btnSavePwa">연결 테스트 및 저장</button>
-        <button type="button" class="btn sm" id="btnCopyBundle">📋 다른 기기 연결용 설정 코드 복사</button>
-        <button type="button" class="btn sm" id="btnPasteBundle">📥 설정 코드 붙여넣기</button>
+      <div class="row between" style="margin-bottom:8px">
+        <h3 style="margin:0">🔒 다중 기기 동기화 & AI 키</h3>
+        <button type="button" class="btn sm ghost" id="btnTogglePwa">${isPwaConfigured ? '설정 수정 · 기기 연결 ▾' : '접기 ▴'}</button>
+      </div>
+      <div id="pwaSyncFields" ${isPwaConfigured ? 'hidden' : ''}>
+        <label class="fl"><span class="lb">셀러 동기화 코드 (여러 기기가 같은 코드를 쓰면 실시간 공유)</span>
+          <input type="text" id="sCode" value="${esc(cfg.cellarCode || 'home-cellar-01')}" placeholder="home-cellar-01">
+        </label>
+        <label class="fl"><span class="lb">Google AI Studio Gemini API Key</span>
+          <input type="password" id="sApiKey" value="${esc(cfg.geminiApiKey || '')}" placeholder="AIza...">
+        </label>
+        <label class="fl"><span class="lb">Firebase 웹 설정 (JSON 또는 const firebaseConfig = {...} 그대로 붙여넣기)</span>
+          <textarea rows="4" id="sFbCfg" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };'>${cfg.firebaseConfig ? esc(JSON.stringify(cfg.firebaseConfig, null, 2)) : ''}</textarea>
+        </label>
+        <div class="row gap wrapr">
+          <button type="button" class="btn pri" id="btnSavePwa">연결 테스트 및 저장</button>
+          <button type="button" class="btn sm" id="btnCopyBundle">📋 다른 기기 연결용 설정 코드 복사</button>
+          <button type="button" class="btn sm" id="btnPasteBundle">📥 설정 코드 붙여넣기</button>
+        </div>
       </div>
     </fieldset>` : ''}
 
@@ -3059,6 +3126,12 @@ function openSettingsSheet() {
   };
 
   if (!isCanvasEnv) {
+    $('#btnTogglePwa', sh).onclick = () => {
+      const box = $('#pwaSyncFields', sh);
+      box.hidden = !box.hidden;
+      $('#btnTogglePwa', sh).textContent = box.hidden ? '설정 수정 · 기기 연결 ▾' : '접기 ▴';
+    };
+
     $('#btnSavePwa', sh).onclick = async () => {
       const code = $('#sCode', sh).value.trim() || 'home-cellar-01';
       const key = $('#sApiKey', sh).value.trim();
@@ -3081,15 +3154,7 @@ function openSettingsSheet() {
       renderAll();
     };
 
-    $('#btnCopyBundle', sh).onclick = () => {
-      const code = $('#sCode', sh).value.trim() || 'home-cellar-01';
-      const key = $('#sApiKey', sh).value.trim();
-      let fbParsed = null;
-      try { fbParsed = parseFirebaseInput($('#sFbCfg', sh).value.trim()); } catch {}
-      const bundle = btoa(unescape(encodeURIComponent(JSON.stringify({ cellarCode: code, geminiApiKey: key, firebaseConfig: fbParsed }))));
-      if (copyToClipboard(bundle)) toast('다른 기기 연결용 설정 코드를 복사했습니다.');
-      else toast('클립보드 복사에 실패했습니다.');
-    };
+    $('#btnCopyBundle', sh).onclick = doCopyBundle;
 
     $('#btnPasteBundle', sh).onclick = async () => {
       const raw = prompt('다른 기기에서 복사한 설정 코드를 붙여넣으세요:');
@@ -3359,6 +3424,9 @@ document.addEventListener('click', async e => {
 
   const mFlt = e.target.closest('[data-mflt]');
   if (mFlt) { S.memberFilter = mFlt.dataset.mflt; renderCellarView(); return; }
+
+  const mSubBtn = e.target.closest('[data-msub]');
+  if (mSubBtn) { S.memSub = mSubBtn.dataset.msub; renderNotesView(); return; }
 
   const nmFlt = e.target.closest('[data-nmflt]');
   if (nmFlt) { S.noteMemberFilter = nmFlt.dataset.nmflt; renderNotesView(); return; }
