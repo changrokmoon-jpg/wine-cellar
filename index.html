@@ -580,6 +580,7 @@ input[type="range"] { width: 100%; accent-color: var(--wine); height: 32px; }
 <input type="file" id="inFrontGal" accept="image/*" hidden>
 <input type="file" id="inBackCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="inBackGal" accept="image/*" hidden>
+<input type="file" id="inRefFile" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,image/*" hidden>
 <input type="file" id="inNoteImg" accept="image/*" hidden>
 <input type="file" id="inJson" accept=".json,application/json" hidden>
 
@@ -1198,11 +1199,22 @@ async function callGemini(payload, retries = 2) {
         }
         const parts = data?.candidates?.[0]?.content?.parts || [];
         const text = parts.map(p => p.text || '').join('\n').trim();
+        const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+        const sources = [];
+        const seenUri = new Set();
+        for (const ch of chunks) {
+          const uri = ch?.web?.uri;
+          const title = ch?.web?.title || uri;
+          if (uri && !seenUri.has(uri)) {
+            seenUri.add(uri);
+            sources.push({ uri, title });
+          }
+        }
         if (!text) {
           lastErr = new Error(`[${model}] 빈 응답`);
           break;
         }
-        return text;
+        return { text, sources };
       } catch (e) {
         lastErr = e;
         await new Promise(r => setTimeout(r, 500 * (i + 1)));
@@ -1239,14 +1251,13 @@ function resizeImage(file, maxDim = 800, quality = 0.78) {
         g.drawImage(img, 0, 0, w, h);
         const dataUrl = c.toDataURL('image/jpeg', quality);
 
-        // 데크 슬롯용: 병 몸통 중앙~하단(라벨 핵심 부위)을 정사각형으로 집중 크롭
-        const side = Math.round(Math.min(img.width, img.height) * 0.62);
-        const sx = Math.max(0, Math.round((img.width - side) / 2));
-        const sy = Math.max(0, Math.min(img.height - side, Math.round(img.height * 0.56 - side / 2)));
+        const sq = Math.round(Math.min(img.width, img.height) * 0.62);
+        const sx = Math.max(0, Math.round((img.width - sq) / 2));
+        const sy = Math.max(0, Math.min(img.height - sq, Math.round(img.height * 0.56 - sq / 2)));
         const tc = document.createElement('canvas');
-        tc.width = tc.height = 180;
-        tc.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, 180, 180);
-        const thumbUrl = tc.toDataURL('image/jpeg', 0.8);
+        tc.width = tc.height = 160;
+        tc.getContext('2d').drawImage(img, sx, sy, sq, sq, 0, 0, 160, 160);
+        const thumbUrl = tc.toDataURL('image/jpeg', 0.82);
 
         resolve({ dataUrl, thumbUrl, base64: dataUrl.split(',')[1], mime: 'image/jpeg' });
       };
@@ -1258,13 +1269,17 @@ function resizeImage(file, maxDim = 800, quality = 0.78) {
   });
 }
 
-async function analyzeWineWithAI({ frontImg, backImg, queryText }) {
+async function analyzeWineWithAI({ frontImg, backImg, queryText, refUrl, refFile }) {
   const userTaste = (S.set.taste || '').trim();
+  const hasRef = Boolean(refUrl || refFile);
   const prompt = `당신은 WSET Level 3 자격을 갖춘 수석 소믈리에입니다.
-제공된 와인 라벨 사진(앞/뒤) 또는 와인 검색어를 분석해 아래 JSON 스키마로 정확하게 답변하세요.
+제공된 와인 라벨 사진(앞/뒤), 참고 자료(파일/링크/메모), 또는 와인 검색어를 분석해 아래 JSON 스키마로 정확하게 답변하세요.
+${hasRef ? '중요: 사용자가 직접 첨부한 [참고 파일] 및 [참고 웹 링크/메모]의 내용을 최우선 진실(Ground Truth)로 삼아 품종 비율, 도수, 빈티지, 평론가 점수, 양조 및 시음 적기를 정확히 추출하세요.' : '중요: Google 검색 도구를 적극 활용해 해당 와인과 빈티지의 공식 테크니컬 시트(Technical Sheet / Tech Sheet), 와이너리 공식 홈페이지, 수입사 스펙 자료를 실시간으로 찾아 품종 비율, 알코올 도수, 오크 숙성, 평론가 점수, 시음 적기를 정확하게 채우세요.'}
 한국어로 자연스럽고 풍부하게 작성하되, 반드시 유효한 JSON만 출력하세요.
 ${userTaste ? `사용자 취향 참고: ${userTaste}` : ''}
-${queryText ? `검색어/힌트: ${queryText}` : ''}
+${queryText ? `검색어/교정 힌트: ${queryText}` : ''}
+${refUrl ? `참고 웹 링크(URL): ${refUrl}` : ''}
+${refFile?.text ? `[참고 문서 내용]\n${refFile.text.slice(0, 14000)}` : ''}
 
 {
   "name": "와인 풀네임 (한글/영문 병기 권장)",
@@ -1275,7 +1290,7 @@ ${queryText ? `검색어/힌트: ${queryText}` : ''}
   "region": "주요 산지 (예: 보르도 > 생테밀리옹 그랑 크뤼)",
   "grapes": "품종 및 비율",
   "abv": "알코올 도수 숫자만 (예: 14)",
-  "wineryNote": "생산자·와이너리·도멘 이야기 (2~3문장)",
+  "wineryNote": "생산자·와이너리·도멘 이야기 및 양조/숙성 스펙 (2~3문장)",
   "anecdote": "유명한 일화나 평론가/수상 기록",
   "labelStory": "와인 이름이나 라벨 그림의 유래",
   "briefing": "술자리에서 꺼내기 좋은 1분 브리핑 한 줄 요약",
@@ -1293,12 +1308,25 @@ ${queryText ? `검색어/힌트: ${queryText}` : ''}
   const parts = [{ text: prompt }];
   if (frontImg?.base64) parts.push({ inline_data: { mime_type: frontImg.mime || 'image/jpeg', data: frontImg.base64 } });
   if (backImg?.base64) parts.push({ inline_data: { mime_type: backImg.mime || 'image/jpeg', data: backImg.base64 } });
+  if (refFile?.base64 && refFile?.mime) parts.push({ inline_data: { mime_type: refFile.mime, data: refFile.base64 } });
 
-  const raw = await callGemini({
+  const reqPayload = {
     contents: [{ role: 'user', parts }],
-    generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
-  });
-  return parseJsonSafe(raw);
+    tools: [{ google_search: {} }],
+    generationConfig: { temperature: 0.2 }
+  };
+
+  let resObj;
+  try {
+    resObj = await callGemini(reqPayload);
+  } catch (e) {
+    delete reqPayload.tools;
+    reqPayload.generationConfig.responseMimeType = 'application/json';
+    resObj = await callGemini(reqPayload);
+  }
+  const parsed = parseJsonSafe(resObj.text);
+  parsed._sources = resObj.sources || [];
+  return parsed;
 }
 
 /* =========================================================
@@ -1998,6 +2026,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
   };
   let frontImg = form.photo ? { dataUrl: form.photo, thumbUrl: form.thumbPhoto || '' } : null;
   let backImg = null;
+  let refFile = null;
 
   const title = isEdit ? '와인 정보 수정' : (presetSlot ? `${formatSlot(presetSlot)}에 추가` : '새 와인 스캔 및 추가');
   const { sh, close } = openSheet(title, `
@@ -2024,10 +2053,20 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
         </div>
       </div>
 
+      <div class="fl" style="padding:10px;border-radius:12px;background:var(--soft);border:1px dashed var(--line)">
+        <span class="lb">📎 참고 자료 우선 분석 (선택 · 테크니컬 시트 PDF / 이미지 / 링크)</span>
+        <input type="url" id="aiRefUrl" placeholder="🔗 참고 링크 붙여넣기 (와이너리 공식, Vivino, 수입사 URL 등)">
+        <div class="row gap" style="margin-top:4px">
+          <button type="button" class="btn sm" id="btnRefFile">📄 파일 첨부 (PDF·이미지·TXT)</button>
+          <span class="mut" id="refFileName" style="font-size:0.82rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">선택된 참고 파일 없음</span>
+          <button type="button" class="btn sm ghost" id="btnRefClear" hidden>삭제</button>
+        </div>
+      </div>
+
       <div class="fl">
-        <span class="lb">사진 없이 이름으로 바로 검색 · 입력</span>
+        <span class="lb">와인명 검색 또는 직접 교정 힌트 입력</span>
         <div class="row gap">
-          <input type="text" id="aiQuery" placeholder="예: 오린 스위프트 파피용 2021" style="flex:1">
+          <input type="text" id="aiQuery" placeholder="예: 오린 스위프트 파피용 2021 (또는 교정할 사실 입력)" style="flex:1">
           <button type="button" class="btn pri" id="btnAi">${ICON.spark}<span>AI 분석</span></button>
         </div>
       </div>
@@ -2162,6 +2201,42 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
   $('#btnFDel', sh).onclick = () => { frontImg = null; updatePhotoUi(); };
   $('#btnBDel', sh).onclick = () => { backImg = null; updatePhotoUi(); };
 
+  $('#btnRefFile', sh).onclick = () => {
+    const inp = $('#inRefFile');
+    inp.value = '';
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      try {
+        if (f.type.startsWith('image/')) {
+          const r = await resizeImage(f, 1200, 0.85);
+          refFile = { name: f.name, base64: r.base64, mime: r.mime };
+        } else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+          if (f.size > 6 * 1024 * 1024) { toast('PDF 파일은 6MB 이하로 첨부해 주세요.'); return; }
+          const dataUrl = await new Promise((res, rej) => {
+            const rd = new FileReader();
+            rd.onload = () => res(rd.result);
+            rd.onerror = rej;
+            rd.readAsDataURL(f);
+          });
+          refFile = { name: f.name, base64: String(dataUrl).split(',')[1], mime: 'application/pdf' };
+        } else {
+          const text = await f.text();
+          refFile = { name: f.name, text };
+        }
+        $('#refFileName', sh).textContent = `첨부됨: ${f.name}`;
+        $('#btnRefClear', sh).hidden = false;
+        toast('참고 파일이 준비되었습니다. AI 분석을 눌러 주세요.');
+      } catch { toast('참고 파일을 읽지 못했습니다.'); }
+    };
+    inp.click();
+  };
+  $('#btnRefClear', sh).onclick = () => {
+    refFile = null;
+    $('#refFileName', sh).textContent = '선택된 참고 파일 없음';
+    $('#btnRefClear', sh).hidden = true;
+  };
+
   $$('#fTypes .pill', sh).forEach(b => {
     b.onclick = () => {
       form.type = b.dataset.t;
@@ -2218,17 +2293,18 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
 
   $('#btnAi', sh).onclick = async () => {
     const qText = $('#aiQuery', sh).value.trim() || $('#fName', sh).value.trim();
-    if (!frontImg?.base64 && !backImg?.base64 && !qText) {
-      toast('앞/뒤 라벨 사진을 올리거나 와인 이름을 입력해 주세요.');
+    const refUrl = $('#aiRefUrl', sh).value.trim();
+    if (!frontImg?.base64 && !backImg?.base64 && !qText && !refUrl && !refFile) {
+      toast('라벨 사진, 참고 파일/링크, 또는 와인 이름을 입력해 주세요.');
       return;
     }
     const aiBox = $('#aiBox', sh);
     aiBox.hidden = false;
-    aiBox.innerHTML = `<span class="spin"></span>AI 소믈리에가 라벨과 와인 정보를 분석하고 있습니다…`;
+    aiBox.innerHTML = `<span class="spin"></span>${(refUrl || refFile) ? '첨부하신 참고 자료를 최우선으로 분석하고 있습니다…' : 'AI가 웹에서 테크니컬 시트와 와인 스펙을 직접 검색해 분석하고 있습니다…'}`;
     $('#btnAi', sh).disabled = true;
 
     try {
-      const res = await analyzeWineWithAI({ frontImg, backImg, queryText: qText });
+      const res = await analyzeWineWithAI({ frontImg, backImg, queryText: qText, refUrl, refFile });
       if (res.name) $('#fName', sh).value = res.name;
       if (res.producer) $('#fProd', sh).value = res.producer;
       if (res.vintage) $('#fVin', sh).value = res.vintage;
@@ -2253,7 +2329,10 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       if (res.pairing) $('#fPair', sh).value = res.pairing;
       const srv = [res.serveTemp, res.decanting].filter(Boolean).join(' / ');
       if (srv) $('#fServe', sh).value = srv;
-      aiBox.innerHTML = `✨ AI 분석이 완료되었습니다. 아래 내용을 확인한 뒤 <b>저장하기</b>를 눌러 주세요.`;
+      const srcHtml = (res._sources || []).length
+        ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:0.8rem">🔎 <b>참고한 웹/테크니컬 시트 출처:</b> ${res._sources.slice(0, 4).map(s => `<a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ')}</div>`
+        : '';
+      aiBox.innerHTML = `✨ AI가 공식 스펙을 반영해 분석을 완료했습니다. 아래 내용을 확인한 뒤 <b>저장하기</b>를 눌러 주세요.${srcHtml}`;
     } catch (e) {
       if (e.message === 'NO_API_KEY') {
         aiBox.innerHTML = `⚠️ 상단 우측 <b>⚙️ 설정</b>에서 <b>Google AI Studio Gemini API Key</b>를 먼저 입력해 주세요.`;
