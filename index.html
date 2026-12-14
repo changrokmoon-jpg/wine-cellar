@@ -80,6 +80,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 1rem/1.58 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
   overflow-x: clip;
   padding-bottom: calc(92px + env(safe-area-inset-bottom));
   -webkit-font-smoothing: antialiased;
@@ -118,7 +120,9 @@ svg { width: 21px; height: 21px; flex: none; }
 /* 상단 밴드 */
 .band { background: linear-gradient(180deg, #2b0710 0%, #1c0d12 42%, #141112 100%); color: var(--bink); padding-bottom: 16px; }
 .bh { position: relative; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: 10px; }
-.bh h1 { margin: 0; padding-right: 196px; font: 700 1.38rem/1.22 'Noto Serif KR', serif; letter-spacing: -0.02em; word-break: keep-all; }
+.bh h1 { margin: 0; padding-right: 124px; font: 700 clamp(1.16rem, 4.8vw, 1.38rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; word-break: keep-all; }
+.bh h1 .brand-title { white-space: nowrap; }
+.bh.has-home h1 { padding-right: 184px; }
 .bs { margin: 6px 0 0; color: var(--bmut); font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bs b { color: var(--bink); font-weight: 700; }
 .sync-pill {
@@ -187,8 +191,8 @@ svg { width: 21px; height: 21px; flex: none; }
 }
 .home-hero-btn:active { transform: scale(.98); }
 .home-hero-btn .hh-ic { font-size: 2rem; line-height: 1; margin-bottom: 10px; }
-.home-hero-btn .hh-t { font: 700 1.48rem/1.2 'Noto Serif KR', serif; letter-spacing: -0.02em; }
-.home-hero-btn .hh-s { font-size: 0.9rem; opacity: .92; margin-top: 6px; line-height: 1.38; font-weight: 500; }
+.home-hero-btn .hh-t { font: 700 clamp(1.18rem, 4.9vw, 1.45rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.03em; word-break: keep-all; white-space: nowrap; }
+.home-hero-btn .hh-s { font-size: 0.86rem; opacity: .92; margin-top: 6px; line-height: 1.42; font-weight: 500; word-break: keep-all; }
 .home-hero-btn.mem .hh-t { color: var(--brass); }
 
 .home-sub-grid {
@@ -196,11 +200,11 @@ svg { width: 21px; height: 21px; flex: none; }
 }
 .home-sub-btn {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
-  min-height: 82px; padding: 14px; border-radius: 15px; text-align: left;
+  min-height: 82px; padding: 14px 12px; border-radius: 15px; text-align: left;
   border: 1px solid var(--line); background: var(--card); color: var(--ink);
 }
-.home-sub-btn b { font-size: 1rem; display: flex; align-items: center; gap: 6px; }
-.home-sub-btn small { font-size: 0.82rem; color: var(--mut); }
+.home-sub-btn b { font-size: clamp(0.9rem, 3.8vw, 1rem); display: flex; align-items: center; gap: 5px; word-break: keep-all; white-space: nowrap; }
+.home-sub-btn small { font-size: 0.8rem; color: var(--mut); line-height: 1.35; word-break: keep-all; }
 
 /* 삼성 인피니트 2대 나란히 그리드 */
 .cab-grid { display: grid; gap: 10px; }
@@ -413,7 +417,7 @@ select { height: 42px; border: 1px solid var(--line); border-radius: 10px; backg
 .b.xl { width: 96px; height: 96px; }
 .cb { display: flex; flex-direction: column; gap: 3px; }
 .prod { font-size: 0.82rem; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nm { font: 600 1.06rem/1.34 'Noto Serif KR', serif; overflow-wrap: anywhere; }
+.nm { font: 600 1.06rem/1.34 'Noto Serif KR', serif; word-break: keep-all; overflow-wrap: break-word; }
 .vin { font-family: 'Pretendard Variable', sans-serif; font-weight: 700; color: var(--wine); white-space: nowrap; }
 .meta { font-size: 0.85rem; color: var(--mut); }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
@@ -514,7 +518,7 @@ select { height: 42px; border: 1px solid var(--line); border-radius: 10px; backg
 .gal img { width: 100%; max-height: 300px; object-fit: contain; background: #14070a; }
 .gal.none { padding: 20px 0; background: var(--band); }
 .dprod { margin: 0; font-size: 0.88rem; color: var(--mut); font-weight: 600; }
-.dname { margin: 2px 0 4px; font: 700 1.45rem/1.28 'Noto Serif KR', serif; }
+.dname { margin: 2px 0 4px; font: 700 1.45rem/1.28 'Noto Serif KR', serif; word-break: keep-all; }
 .dmeta { margin: 0; color: var(--mut); font-size: 0.94rem; }
 .qstep { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .qstep button { width: 40px; height: 42px; border: 0; background: var(--soft); font-size: 1.15rem; }
@@ -1576,8 +1580,8 @@ function renderBand() {
   const matchedIds = searchOn ? new Set(matchedList.map(w => w.id)) : null;
 
   $('#band').innerHTML = `<div class="wrap">
-    <div class="bh">
-      <h1>Maison Cave 202 <small style="font-size:11px;font-weight:600;color:var(--brass);vertical-align:middle">v2.7</small></h1>
+    <div class="bh ${S.tab !== 'home' ? 'has-home' : ''}">
+      <h1><span class="brand-title">Maison Cave 202</span> <small style="font-size:11px;font-weight:600;color:var(--brass);vertical-align:middle">v2.8</small></h1>
       <p class="bs">
         ${S.tab === 'cellar' ? `<span>보유 <b>${totalBottles}</b> / 202병</span>
         <span>·</span>
