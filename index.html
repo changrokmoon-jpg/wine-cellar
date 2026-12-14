@@ -631,6 +631,35 @@ const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const won = n => n == null ? '—' : '₩' + Math.round(n).toLocaleString('ko-KR');
 const man = n => { if (n == null) return '—'; const a = Math.abs(n); if (a >= 1e8) return '₩' + (n/1e8).toFixed(1).replace(/\.0$/,'') + '억'; if (a >= 1e4) return '₩' + Math.round(n/1e4).toLocaleString('ko-KR') + '만'; return won(n); };
 
+let toastTimer = null;
+function toast(msg, ms = 2800) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), ms);
+}
+
+function confirmDlg(msg, okLabel = '확인') {
+  return new Promise(resolve => {
+    const dlg = document.createElement('div');
+    dlg.className = 'dlg';
+    dlg.innerHTML = `<div class="dlgbox">
+      <p>${esc(msg)}</p>
+      <div class="row gap" style="justify-content:flex-end">
+        <button type="button" class="btn ghost sm" data-dlg-no>취소</button>
+        <button type="button" class="btn pri sm" data-dlg-yes>${esc(okLabel)}</button>
+      </div>
+    </div>`;
+    const done = val => { dlg.remove(); resolve(val); };
+    dlg.querySelector('[data-dlg-no]').onclick = () => done(false);
+    dlg.querySelector('[data-dlg-yes]').onclick = () => done(true);
+    dlg.onclick = e => { if (e.target === dlg) done(false); };
+    document.body.appendChild(dlg);
+  });
+}
+
 function copyToClipboard(text) {
   const ta = document.createElement('textarea');
   ta.value = text;
@@ -899,7 +928,7 @@ const freshF = () => ({ types: [], wins: [], units: [], shops: [], country: '', 
 const S = {
   wines: [], notes: [], set: clone(DEF_SET),
   user: null, syncMode: 'local', syncState: '연결 중…',
-  tab: 'cellar', vault: 'cellar', unitView: 'L', rowView: 'FB', showDeckLabel: true, flashSlot: '', peekSlot: '', moveFromSlot: '',
+  tab: 'cellar', vault: 'cellar', statsMode: 'cellar', unitView: 'L', rowView: 'FB', showDeckLabel: true, flashSlot: '', peekSlot: '', moveFromSlot: '',
   q: '', sort: 'recent', f: freshF(), memberFilter: 'ALL', nq: '', noteMemberFilter: 'ALL', dq: '', dc: 'all'
 };
 
@@ -1659,37 +1688,43 @@ function renderNotesView() {
 }
 
 function renderStatsView() {
-  const active = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0));
-  const totalB = active.reduce((s, w) => s + (+w.qty || 0), 0);
-  const paidSum = active.reduce((s, w) => s + ((+w.qty || 0) * (num(w.paidPrice) || 0)), 0);
-  const mktSum = active.reduce((s, w) => s + ((+w.qty || 0) * (num(w.marketPrice ?? w.paidPrice) || 0)), 0);
+  const isDrunk = S.statsMode === 'drunk';
+  const targetList = isDrunk
+    ? S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0)))
+    : S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0));
+
+  const getCount = w => isDrunk ? 1 : (+w.qty || 0);
+  const totalUnit = targetList.reduce((s, w) => s + getCount(w), 0);
+  const paidSum = targetList.reduce((s, w) => s + (getCount(w) * (num(w.paidPrice) || 0)), 0);
+  const mktSum = targetList.reduce((s, w) => s + (getCount(w) * (num(w.marketPrice ?? w.paidPrice) || 0)), 0);
+  const unitLabel = isDrunk ? '종' : '병';
 
   const byType = TKEYS.map(k => ({
     k, label: TYPES[k].k, c: TYPES[k].c,
-    n: active.filter(w => (w.type || 'red') === k).reduce((s, w) => s + (+w.qty || 0), 0)
+    n: targetList.filter(w => (w.type || 'red') === k).reduce((s, w) => s + getCount(w), 0)
   })).filter(x => x.n > 0);
 
   const countryMap = new Map();
-  active.forEach(w => {
+  targetList.forEach(w => {
     const k = (w.country || '기타').trim();
-    countryMap.set(k, (countryMap.get(k) || 0) + (+w.qty || 0));
+    countryMap.set(k, (countryMap.get(k) || 0) + getCount(w));
   });
   const byCountry = [...countryMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
   const grapeMap = new Map();
-  active.forEach(w => {
-    const qty = +w.qty || 0;
+  targetList.forEach(w => {
+    const cnt = getCount(w);
     const uniq = splitWineGrapes(w.grapes);
     if (!uniq.length) {
       const cur = grapeMap.get('미입력') || { n: 0, c: '#8d7a80' };
-      cur.n += qty;
+      cur.n += cnt;
       grapeMap.set('미입력', cur);
       return;
     }
     const c = TYPES[w.type]?.c || '#8b1c3a';
     uniq.forEach(g => {
       const cur = grapeMap.get(g) || { n: 0, c };
-      cur.n += qty;
+      cur.n += cnt;
       grapeMap.set(g, cur);
     });
   });
@@ -1698,10 +1733,10 @@ function renderStatsView() {
     .slice(0, 12);
 
   const vintageMap = new Map();
-  active.forEach(w => {
-    const qty = +w.qty || 0;
+  targetList.forEach(w => {
+    const cnt = getCount(w);
     const key = extractWineVintage(w.vintage) || '미입력';
-    vintageMap.set(key, (vintageMap.get(key) || 0) + qty);
+    vintageMap.set(key, (vintageMap.get(key) || 0) + cnt);
   });
   const byVintage = [...vintageMap.entries()].sort((a, b) => {
     const na = /^\d{4}$/.test(a[0]) ? Number(a[0]) : (a[0] === 'NV' ? 9998 : 9999);
@@ -1710,18 +1745,33 @@ function renderStatsView() {
   });
 
   const winCnt = { now: 0, young: 0, past: 0, none: 0 };
-  active.forEach(w => { winCnt[winStatus(w)] += (+w.qty || 0); });
-  const totSafe = Math.max(totalB, 1);
+  targetList.forEach(w => { winCnt[winStatus(w)] += getCount(w); });
+  const totSafe = Math.max(totalUnit, 1);
+
+  const cellarCount = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0)).reduce((s, w) => s + (+w.qty || 0), 0);
+  const drunkCount = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0))).length;
+  const ratedNotes = S.notes.filter(n => n.score != null);
+  const avgScore = ratedNotes.length ? (ratedNotes.reduce((s, n) => s + Number(n.score), 0) / ratedNotes.length).toFixed(1) : '—';
 
   $('#view').innerHTML = `
-    <div class="kpis">
-      <div class="kpi"><span>셀러 보유 병수</span><b>${totalB}병</b><small>잔여 공간 ${Math.max(0, 202 - totalB)}병</small></div>
-      <div class="kpi"><span>시음 노트</span><b>${S.notes.length}편</b><small>마신 와인 ${S.wines.filter(w => w.vault === 'drunk').length}종</small></div>
-      <div class="kpi"><span>총 구매가 합계</span><b>${man(paidSum)}</b><small>입력된 구매가 기준</small></div>
-      <div class="kpi"><span>현재 추정 가치</span><b>${man(mktSum)}</b><small>시세 미입력 시 구매가 반영</small></div>
+    <div class="seg" role="tablist" style="margin-top:12px">
+      <button type="button" class="sg" role="tab" aria-selected="${!isDrunk}" data-smode="cellar">🗄️ 셀러 보유 와인 (${cellarCount}병)</button>
+      <button type="button" class="sg" role="tab" aria-selected="${isDrunk}" data-smode="drunk">🥂 마신 와인 (${drunkCount}종)</button>
     </div>
 
-    <div class="chart">
+    ${isDrunk ? `<div class="kpis">
+      <div class="kpi"><span>마신 와인 기록</span><b>${totalUnit}종</b><small>누적 소비 목록 기준</small></div>
+      <div class="kpi"><span>시음 노트 / 평균점</span><b>${S.notes.length}편</b><small>평균 점수 ${avgScore}점</small></div>
+      <div class="kpi"><span>마신 와인 구매가 합계</span><b>${man(paidSum)}</b><small>입력된 구매가 기준</small></div>
+      <div class="kpi"><span>마신 와인 추정 가치</span><b>${man(mktSum)}</b><small>시세 미입력 시 구매가 반영</small></div>
+    </div>` : `<div class="kpis">
+      <div class="kpi"><span>셀러 보유 병수</span><b>${totalUnit}병</b><small>잔여 공간 ${Math.max(0, 202 - totalUnit)}병</small></div>
+      <div class="kpi"><span>시음 노트</span><b>${S.notes.length}편</b><small>마신 와인 ${drunkCount}종</small></div>
+      <div class="kpi"><span>총 구매가 합계</span><b>${man(paidSum)}</b><small>입력된 구매가 기준</small></div>
+      <div class="kpi"><span>현재 추정 가치</span><b>${man(mktSum)}</b><small>시세 미입력 시 구매가 반영</small></div>
+    </div>`}
+
+    ${!isDrunk ? `<div class="chart">
       <h3>시음 적기 분포</h3>
       <div class="segbar">
         ${winCnt.now ? `<span class="sb-now" style="width:${winCnt.now / totSafe * 100}%">적기 ${winCnt.now}</span>` : ''}
@@ -1729,49 +1779,49 @@ function renderStatsView() {
         ${winCnt.past ? `<span class="sb-past" style="width:${winCnt.past / totSafe * 100}%">지남 ${winCnt.past}</span>` : ''}
         ${winCnt.none ? `<span class="sb-none" style="width:${winCnt.none / totSafe * 100}%">미입력 ${winCnt.none}</span>` : ''}
       </div>
-    </div>
+    </div>` : ''}
 
     <div class="chart">
-      <h3>타입별 구성</h3>
+      <h3>${isDrunk ? '마신 와인 ' : ''}타입별 구성</h3>
       <div class="bars">
         ${byType.length ? byType.map(x => `<div class="br">
           <div class="bl"><i class="b-mini" style="--c:${x.c}"></i><span>${esc(x.label)}</span></div>
           <div class="bt"><i class="bf" style="width:${x.n / totSafe * 100}%;background:${x.c}"></i></div>
-          <b>${x.n}병</b>
-        </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
+          <b>${x.n}${unitLabel}</b>
+        </div>`).join('') : `<p class="mut">${isDrunk ? '마신 와인 기록이 없습니다.' : '보유 와인이 없습니다.'}</p>`}
       </div>
     </div>
 
     <div class="chart">
-      <h3>포도 품종별 분포 <small class="mut" style="font-weight:400">(블렌딩 포함)</small></h3>
+      <h3>${isDrunk ? '마신 와인 ' : ''}포도 품종별 분포 <small class="mut" style="font-weight:400">(블렌딩 포함)</small></h3>
       <div class="bars">
         ${byGrape.length ? byGrape.map(([g, info]) => `<div class="br">
           <div class="bl"><i class="b-mini" style="--c:${info.c}"></i><span title="${esc(g)}">${esc(g)}</span></div>
           <div class="bt"><i class="bf" style="width:${Math.min(100, info.n / totSafe * 100)}%;background:${info.c}"></i></div>
-          <b>${info.n}병</b>
-        </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
+          <b>${info.n}${unitLabel}</b>
+        </div>`).join('') : `<p class="mut">${isDrunk ? '마신 와인 기록이 없습니다.' : '보유 와인이 없습니다.'}</p>`}
       </div>
     </div>
 
     <div class="chart">
-      <h3>국가별 상위 분포</h3>
+      <h3>${isDrunk ? '마신 와인 ' : ''}국가별 상위 분포</h3>
       <div class="bars">
         ${byCountry.length ? byCountry.map(([k, n]) => `<div class="br">
           <div class="bl"><span>${esc(k)}</span></div>
           <div class="bt"><i class="bf" style="width:${n / totSafe * 100}%"></i></div>
-          <b>${n}병</b>
-        </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
+          <b>${n}${unitLabel}</b>
+        </div>`).join('') : `<p class="mut">${isDrunk ? '마신 와인 기록이 없습니다.' : '보유 와인이 없습니다.'}</p>`}
       </div>
     </div>
 
     <div class="chart">
-      <h3>빈티지별 분포 <small class="mut" style="font-weight:400">(연도순)</small></h3>
+      <h3>${isDrunk ? '마신 와인 ' : ''}빈티지별 분포 <small class="mut" style="font-weight:400">(연도순)</small></h3>
       <div class="bars">
         ${byVintage.length ? byVintage.map(([v, n]) => `<div class="br">
           <div class="bl"><span>${esc(v === 'NV' ? 'NV (논빈티지)' : v)}</span></div>
           <div class="bt"><i class="bf" style="width:${n / totSafe * 100}%;background:${v === 'NV' ? 'var(--brass)' : 'var(--wine)'}"></i></div>
-          <b>${n}병</b>
-        </div>`).join('') : '<p class="mut">보유 와인이 없습니다.</p>'}
+          <b>${n}${unitLabel}</b>
+        </div>`).join('') : `<p class="mut">${isDrunk ? '마신 와인 기록이 없습니다.' : '보유 와인이 없습니다.'}</p>`}
       </div>
     </div>
   `;
@@ -2193,7 +2243,15 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       updatedAt: Date.now()
     };
     await saveDoc('wines', saved);
-    toast(isEdit ? '와인 정보를 수정했습니다.' : '새 와인을 저장했습니다!');
+    if (isEdit) {
+      toast('와인 정보를 수정했습니다.');
+    } else if (vMode === 'drunk') {
+      toast(`🥂 '${name}'이(가) 마신 와인에 추가되었습니다!`);
+    } else if (vMode === 'wish') {
+      toast(`⭐ '${name}'이(가) 위시리스트에 추가되었습니다!`);
+    } else {
+      toast(`🗄️ '${name}'이(가) 셀러에 추가되었습니다!`);
+    }
     close();
   };
 
@@ -2407,7 +2465,7 @@ function openWineDetail(wineId) {
     const nextQty = Math.max(0, (+w.qty || 0) - 1);
     const nextSlots = (w.slots || []).slice(0, nextQty);
     await saveDoc('wines', { ...w, qty: nextQty, slots: nextSlots, vault: nextQty === 0 ? 'drunk' : 'cellar', owner: me, updatedAt: Date.now() });
-    toast(`${me}님의 마신 기록으로 차감되었습니다. 바로 시음 노트를 남겨보세요!`);
+    toast(`🥂 '${w.name}'이(가) ${me}님의 마신 와인에 추가되었습니다! 바로 시음 노트를 남겨보세요.`);
     close();
     openNoteForm({ wine: w });
   };
@@ -2976,6 +3034,9 @@ document.addEventListener('click', async e => {
 
   const vBtn = e.target.closest('[data-vault]');
   if (vBtn) { S.vault = vBtn.dataset.vault; renderCellarView(); return; }
+
+  const sModeBtn = e.target.closest('[data-smode]');
+  if (sModeBtn) { S.statsMode = sModeBtn.dataset.smode; renderStatsView(); return; }
 
   const dCat = e.target.closest('[data-dcat]');
   if (dCat) { S.dc = dCat.dataset.dcat; renderDictView(); return; }
