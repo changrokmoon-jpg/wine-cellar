@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Maison Cave 202 · Private Wine Archive</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-512.png">
+<link rel="apple-touch-icon" href="./icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Pretendard+Variable:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -102,21 +105,6 @@ svg { width: 21px; height: 21px; flex: none; }
 .gap { gap: 8px; }
 .wrapr { flex-wrap: wrap; }
 
-/* PWA 설치 배너 */
-.pwa-bar {
-  background: linear-gradient(90deg, #4b1021, #2b0710);
-  color: #f8ecef;
-  padding: 10px 14px;
-  font-size: 0.88rem;
-  border-bottom: 1px solid rgba(255,255,255,.12);
-}
-.pwa-bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pwa-bar button.ins {
-  background: var(--brass); color: #1f1416; border: 0; border-radius: 8px;
-  padding: 6px 12px; font-weight: 700; font-size: 0.84rem; white-space: nowrap;
-}
-.pwa-bar button.x { background: none; border: 0; color: var(--bmut); padding: 4px; }
-
 /* 상단 밴드 */
 .band { background: linear-gradient(180deg, #2b0710 0%, #1c0d12 42%, #141112 100%); color: var(--bink); padding-bottom: 16px; }
 .bh { position: relative; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: 10px; }
@@ -149,7 +137,18 @@ svg { width: 21px; height: 21px; flex: none; }
 .unit-seg button[aria-selected="true"] { background: var(--wine); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .row-seg button[aria-selected="true"] { background: var(--brass); color: #1f1416; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 
-/* 눈에 확 들어오는 대형 선택 스위치 바 (통계 탭 & 보관함 전환) */
+/* 데크 미리보기 배너 */
+.deck-peek {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 11px;
+  border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08);
+}
+.deck-peek.moving { border-color: var(--brass); background: rgba(224,178,87,.16); }
+.deck-peek img { width: 36px; height: 46px; border-radius: 6px; object-fit: cover; flex: none; }
+.dp-b { flex: 1; min-width: 0; }
+.dp-t { font-size: 0.88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-s { font-size: 0.78rem; color: var(--bmut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 대형 선택 스위치 바 */
 .hero-seg {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
   padding: 6px; border-radius: 16px; background: var(--soft);
@@ -172,11 +171,8 @@ svg { width: 21px; height: 21px; flex: none; }
 }
 .hero-seg button[aria-selected="true"] small { color: var(--brass); opacity: 1; font-weight: 700; }
 
-/* 첫 화면(홈 런처) — 와인 추가 & 와인 추억 초대형 강조 */
-.home-hero-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
-  margin: 14px 0 14px;
-}
+/* 첫 화면(홈 런처) */
+.home-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 14px; }
 .home-hero-btn {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
   min-height: 142px; padding: 20px 18px; border-radius: 20px; text-align: left;
@@ -191,81 +187,59 @@ svg { width: 21px; height: 21px; flex: none; }
 }
 .home-hero-btn:active { transform: scale(.98); }
 .home-hero-btn .hh-ic { font-size: 2rem; line-height: 1; margin-bottom: 10px; }
-.home-hero-btn .hh-t { font: 700 clamp(1.18rem, 4.9vw, 1.45rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.03em; word-break: keep-all; white-space: nowrap; }
-.home-hero-btn .hh-s { font-size: 0.86rem; opacity: .92; margin-top: 6px; line-height: 1.42; font-weight: 500; word-break: keep-all; }
+.home-hero-btn .hh-t { font: 700 clamp(1.18rem, 4.9vw, 1.45rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.03em; white-space: nowrap; }
+.home-hero-btn .hh-s { font-size: 0.86rem; opacity: .92; margin-top: 6px; line-height: 1.42; font-weight: 500; }
 .home-hero-btn.mem .hh-t { color: var(--brass); }
 
-.home-sub-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-}
+.home-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .home-sub-btn {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
   min-height: 82px; padding: 14px 12px; border-radius: 15px; text-align: left;
   border: 1px solid var(--line); background: var(--card); color: var(--ink);
 }
-.home-sub-btn b { font-size: clamp(0.9rem, 3.8vw, 1rem); display: flex; align-items: center; gap: 5px; word-break: keep-all; white-space: nowrap; }
-.home-sub-btn small { font-size: 0.8rem; color: var(--mut); line-height: 1.35; word-break: keep-all; }
+.home-sub-btn b { font-size: clamp(0.9rem, 3.8vw, 1rem); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.home-sub-btn small { font-size: 0.8rem; color: var(--mut); line-height: 1.35; }
 
-/* 삼성 인피니트 2대 나란히 그리드 */
+/* 삼성 인피니트 캐비닛 */
 .cab-grid { display: grid; gap: 10px; }
 .cab-grid.both { grid-template-columns: 1fr 1fr; gap: 8px; }
 .cab-title { font-size: 12px; font-weight: 700; color: var(--brass); text-align: center; margin-bottom: 5px; }
 
-/* 삼성 인피니트 캐비닛 외관 */
 .inf-cab {
-  position: relative;
-  background: #171415;
-  border: 5px solid #2e2a2b;
-  border-radius: 14px;
-  padding: 10px 12px;
-  box-shadow: inset 0 0 22px rgba(0,0,0,.85), 0 8px 24px rgba(0,0,0,.45);
-  overflow: hidden;
+  position: relative; background: #171415; border: 5px solid #2e2a2b; border-radius: 14px;
+  padding: 10px 12px; box-shadow: inset 0 0 22px rgba(0,0,0,.85), 0 8px 24px rgba(0,0,0,.45); overflow: hidden;
 }
 .cab-grid.both .inf-cab { border-width: 3px; padding: 8px 7px; }
 .inf-cab::before, .inf-cab::after {
   content: ''; position: absolute; top: 8px; bottom: 8px; width: 2.5px; border-radius: 3px;
   background: linear-gradient(180deg, #fff5dc 0%, #ffe6b3 50%, #fff5dc 100%);
-  box-shadow: 0 0 8px 1.5px rgba(255, 224, 156, 0.5);
-  pointer-events: none; z-index: 2;
+  box-shadow: 0 0 8px 1.5px rgba(255, 224, 156, 0.5); pointer-events: none; z-index: 2;
 }
 .inf-cab::before { left: 3px; }
 .inf-cab::after { right: 3px; }
 
 .inf-zone { margin-bottom: 9px; }
 .inf-zone:last-child { margin-bottom: 0; }
-.inf-zh {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 11px; font-weight: 700; color: #d8c6a8; padding: 2px 3px 5px;
-}
+.inf-zh { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; color: #d8c6a8; padding: 2px 3px 5px; }
 .cab-grid.both .inf-zh { font-size: 10px; }
-.inf-zone.mid {
-  background: linear-gradient(180deg, #2b292a 0%, #1f1d1e 100%);
-  border: 1.5px solid #8c847d; border-radius: 9px; padding: 7px 6px 8px;
-}
+.inf-zone.mid { background: linear-gradient(180deg, #2b292a 0%, #1f1d1e 100%); border: 1.5px solid #8c847d; border-radius: 9px; padding: 7px 6px 8px; }
 .inf-shelf { padding: 5px 2px 2px; }
 .inf-sl { display: flex; justify-content: space-between; font-size: 10.5px; color: #a7999d; margin-bottom: 4px; }
 .cab-grid.both .inf-sl { font-size: 9.5px; }
-.inf-bar {
-  height: 6px; margin-top: 5px; border-radius: 2px;
-  background: linear-gradient(180deg, #9c6f44 0%, #6d4726 65%, #4a2d15 100%);
-  box-shadow: 0 2px 4px rgba(0,0,0,.6);
-}
+.inf-bar { height: 6px; margin-top: 5px; border-radius: 2px; background: linear-gradient(180deg, #9c6f44 0%, #6d4726 65%, #4a2d15 100%); box-shadow: 0 2px 4px rgba(0,0,0,.6); }
 .inf-bar.floor { background: linear-gradient(180deg, #3a3435 0%, #242021 100%); height: 4px; }
 .inf-bar.metal { background: linear-gradient(180deg, #5d5855 0%, #3a3634 100%); height: 4px; }
 
 .inf-pantry-glass {
   margin-top: 8px; height: 42px; border-radius: 7px;
   background: linear-gradient(135deg, rgba(255,255,255,.11) 0%, rgba(28,24,26,.82) 45%, rgba(12,10,11,.94) 100%);
-  border: 1px solid rgba(255,255,255,.16);
-  display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+  border: 1px solid rgba(255,255,255,.16); display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
 }
 .inf-pantry-glass span { font-size: 11px; color: #c7bdc0; font-weight: 600; }
 .inf-pantry-glass small { font-size: 10px; color: #8c8185; }
 .cab-grid.both .inf-pantry-glass { height: 32px; padding: 0 6px; }
 .cab-grid.both .inf-pantry-glass small { display: none; }
 
-/* 앞3 + 뒤4 지그재그 & 단독 줄 */
-.slot-row { display: grid; gap: 5px; align-items: center; }
 .zig-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; align-items: end; padding: 8px 0 2px; }
 .slot-btn {
   position: relative; width: 100%; aspect-ratio: 1; max-width: 40px; margin: 0 auto;
@@ -282,31 +256,16 @@ svg { width: 21px; height: 21px; flex: none; }
   border: 0; color: transparent;
   background: radial-gradient(circle at 36% 32%, rgba(255,255,255,.55) 0 8%, transparent 9%),
               radial-gradient(circle, var(--c, #8b1c3a) 0 43%, #14070a 45% 58%, #3d2d30 60% 100%);
-  box-shadow: 0 2px 5px rgba(0,0,0,.6);
-  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(0,0,0,.6); overflow: hidden;
 }
 .slot-btn.back-cap.occ {
   background: radial-gradient(circle at 38% 34%, rgba(255,255,255,.7) 0 12%, transparent 14%),
               radial-gradient(circle, #d4af37 0 26%, var(--c, #8b1c3a) 28% 62%, #1d1416 65% 100%);
 }
-.slot-btn.occ.has-lbl {
-  border: 1.5px solid rgba(255,255,255,.55);
-  background: #14070a;
-  color: #fff;
-}
-.slot-btn.occ.has-lbl img {
-  width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%;
-  transform: scale(1.22); display: block;
-}
-.slot-btn.occ.has-lbl.cropped img {
-  object-position: 50% 50%;
-  transform: scale(1.04);
-}
-.slot-btn.occ.txt-lbl {
-  color: #fff; font-size: 9px; font-weight: 700; letter-spacing: -0.04em;
-  text-shadow: 0 1px 2px rgba(0,0,0,.9);
-  padding: 0 2px; line-height: 1.05;
-}
+.slot-btn.occ.has-lbl { border: 1.5px solid rgba(255,255,255,.55); background: #14070a; color: #fff; }
+.slot-btn.occ.has-lbl img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; transform: scale(1.22); display: block; }
+.slot-btn.occ.has-lbl.cropped img { object-position: 50% 50%; transform: scale(1.04); }
+.slot-btn.occ.txt-lbl { color: #fff; font-size: 9px; font-weight: 700; letter-spacing: -0.04em; text-shadow: 0 1px 2px rgba(0,0,0,.9); padding: 0 2px; line-height: 1.05; }
 .cab-grid.both .slot-btn.occ.txt-lbl { font-size: 7.5px; }
 .slot-btn.occ.now { box-shadow: 0 0 0 1.5px #171415, 0 0 0 3px var(--brass); }
 .slot-btn.occ.past { box-shadow: 0 0 0 1.5px #171415, 0 0 0 3px #e07a5f; }
@@ -323,52 +282,31 @@ svg { width: 21px; height: 21px; flex: none; }
   50% { box-shadow: 0 0 0 3px var(--brass), 0 0 22px 6px #fff; }
 }
 
-/* 빠른 셀러 검색 바 (국가 · 품종 · 빈티지) */
+/* 빠른 셀러 검색 바 & 멤버 필터 (중복 제거 완료) */
 .quick-find {
   background: var(--card); border: 1.5px solid color-mix(in srgb, var(--wine) 35%, var(--line));
-  border-radius: 14px; padding: 11px 12px; margin: 10px 0 8px;
-  box-shadow: 0 2px 10px rgba(0,0,0,.04);
+  border-radius: 14px; padding: 11px 12px; margin: 10px 0 8px; box-shadow: 0 2px 10px rgba(0,0,0,.04);
 }
 .qf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 0.86rem; font-weight: 700; color: var(--wine); }
 .qf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
 .qf-grid select { height: 38px; font-size: 0.85rem; padding: 0 8px; border-radius: 9px; background: var(--soft); border-color: var(--line); }
 .qf-grid select.active { border-color: var(--wine); background: var(--winebg); color: var(--wine); font-weight: 700; }
-/* 멤버 필터 바 */
 .mem-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .mem-badge {
   display: inline-flex; align-items: center; gap: 3px; font-size: 0.76rem; font-weight: 700;
   padding: 2px 8px; border-radius: 999px; background: var(--winebg); color: var(--wine);
 }
-.qf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 12.5px; font-weight: 700; color: var(--wine); }
-.qf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
-.qf-grid select { height: 35px; font-size: 12.5px; padding: 0 8px; border-radius: 9px; background: var(--soft); border-color: var(--line); }
-.qf-grid select.active { border-color: var(--wine); background: var(--winebg); color: var(--wine); font-weight: 700; }
-/* 멤버 필터 바 */
-.mem-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-.mem-badge {
-  display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700;
-  padding: 2px 7px; border-radius: 999px; background: var(--winebg); color: var(--wine);
-}
 
-/* 최하단 가로 3단 교차 적재함 (3층 5 / 2층 4 / 1층 5) */
-.pyr-bin {
-  margin-top: 7px; padding: 8px 6px 5px; border-radius: 9px;
-  background: linear-gradient(180deg, rgba(255,255,255,.03) 0%, #242122 100%);
-  border: 1px solid rgba(255,255,255,.08);
-}
+/* 최하단 가로 3단 교차 적재함 */
+.pyr-bin { margin-top: 7px; padding: 8px 6px 5px; border-radius: 9px; background: linear-gradient(180deg, rgba(255,255,255,.03) 0%, #242122 100%); border: 1px solid rgba(255,255,255,.08); }
 .pyr-stack { display: flex; flex-direction: column; gap: 5px; padding: 3px 0 6px; }
 .pyr-row-wrap { display: flex; align-items: center; gap: 6px; }
 .pyr-lbl { width: 24px; font-size: 10px; color: #9c8e92; flex: none; text-align: right; }
 .cab-grid.both .pyr-lbl { width: 18px; font-size: 9px; }
-.pyr-tier {
-  flex: 1; display: grid; gap: 4px; align-items: center; justify-items: center; margin: 0 auto;
-}
+.pyr-tier { flex: 1; display: grid; gap: 4px; align-items: center; justify-items: center; margin: 0 auto; }
 .pyr-tier.c5 { width: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pyr-tier.c4 { width: 80%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.pyr-tray {
-  height: 8px; border-radius: 3px;
-  background: repeating-linear-gradient(90deg, #3c3a3b 0 12px, #2b292a 12px 24px);
-}
+.pyr-tray { height: 8px; border-radius: 3px; background: repeating-linear-gradient(90deg, #3c3a3b 0 12px, #2b292a 12px 24px); }
 
 .lg-row { display: flex; flex-wrap: wrap; gap: 6px 12px; padding-top: 9px; font-size: 0.8rem; color: var(--bmut); }
 .lg-row span { display: inline-flex; align-items: center; gap: 5px; }
@@ -592,11 +530,11 @@ input[type="range"] { width: 100%; accent-color: var(--wine); height: 32px; }
 
 <nav class="tabs" aria-label="메인 메뉴">
   <div class="in">
+    <button class="tab" data-act="tab" data-tab="home"></button>
     <button class="tab" data-act="tab" data-tab="cellar"></button>
-    <button class="tab" data-act="tab" data-tab="notes"></button>
     <button class="fab" data-act="scan" aria-label="라벨 스캔 및 추가"></button>
+    <button class="tab" data-act="tab" data-tab="notes"></button>
     <button class="tab" data-act="tab" data-tab="stats"></button>
-    <button class="tab" data-act="tab" data-tab="dict"></button>
   </div>
 </nav>
 
@@ -619,66 +557,6 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-
-/* =========================================================
-   0. PWA 동적 아이콘(MC202) & Manifest 생성
-   ========================================================= */
-function initPwaAssets() {
-  try {
-    const c = document.createElement('canvas');
-    c.width = c.height = 512;
-    const g = c.getContext('2d');
-    // 배경 버건디 라운드 사각형
-    g.fillStyle = '#2b0710';
-    g.beginPath(); g.roundRect(0, 0, 512, 512, 112); g.fill();
-    // 우드 선반 포인트 바
-    g.fillStyle = '#7a4c28';
-    g.fillRect(88, 392, 336, 18);
-    // 외곽 골드 링
-    g.strokeStyle = '#e0b257';
-    g.lineWidth = 10;
-    g.beginPath(); g.arc(256, 232, 146, 0, Math.PI * 2); g.stroke();
-    // 내부 와인 원형
-    g.fillStyle = '#72142b';
-    g.beginPath(); g.arc(256, 232, 134, 0, Math.PI * 2); g.fill();
-    // MC202 세리프 모노그램
-    g.fillStyle = '#fff5dc';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '700 108px "Noto Serif KR", Georgia, serif';
-    g.fillText('MC', 256, 198);
-    g.fillStyle = '#e6ba63';
-    g.font = '700 72px "Pretendard Variable", Arial, sans-serif';
-    g.fillText('202', 256, 286);
-
-    const iconUrl = c.toDataURL('image/png');
-    const mkLink = (rel, href) => {
-      const l = document.createElement('link');
-      l.rel = rel; l.href = href;
-      document.head.appendChild(l);
-    };
-    mkLink('icon', iconUrl);
-    mkLink('apple-touch-icon', iconUrl);
-
-    const manifest = {
-      id: './',
-      name: 'Maison Cave 202',
-      short_name: 'MC202',
-      start_url: './',
-      scope: './',
-      display: 'standalone',
-      background_color: '#2b0710',
-      theme_color: '#2b0710',
-      icons: [
-        { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-      ]
-    };
-    const mUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
-    mkLink('manifest', mUrl);
-  } catch {}
-}
-initPwaAssets();
 
 /* =========================================================
    1. 기본 유틸리티 & 상수
@@ -722,7 +600,13 @@ function confirmDlg(msg, okLabel = '확인') {
   });
 }
 
-function copyToClipboard(text) {
+async function copyToClipboard(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -1347,7 +1231,7 @@ ${refFile?.text ? `[참고 문서 내용]\n${refFile.text.slice(0, 14000)}` : ''
   let resObj;
   try {
     resObj = await callGemini(reqPayload);
-  } catch (e) {
+  } catch {
     delete reqPayload.tools;
     reqPayload.generationConfig.responseMimeType = 'application/json';
     resObj = await callGemini(reqPayload);
@@ -2138,7 +2022,7 @@ function renderAll() {
 }
 
 /* =========================================================
-   7. 풀스크린 시트 레이어 (와인 추가/수정, 상세, 시음기, 필터, 설정)
+   7. 풀스크린 시트 레이어
    ========================================================= */
 function openSheet(title, bodyHtml, footHtml = '') {
   const sh = document.createElement('section');
@@ -2318,7 +2202,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     </fieldset>
 
     <fieldset class="fs">
-      <h3>4. 와인 스토리 & 소믈리에 브리핑</h3>
+      <h3>5. 와인 스토리 & 소믈리에 브리핑</h3>
       <label class="fl"><span class="lb">소믈리에 브리핑 한 줄 요약</span><textarea rows="2" id="fBrief">${esc(form.briefing || '')}</textarea></label>
       <label class="fl"><span class="lb">와인메이커 & 도멘 이야기</span><textarea rows="2" id="fWinery">${esc(form.wineryNote || '')}</textarea></label>
       <label class="fl"><span class="lb">유명한 일화</span><textarea rows="2" id="fAnec">${esc(form.anecdote || '')}</textarea></label>
@@ -3156,14 +3040,14 @@ function openSettingsSheet() {
       renderAll();
     };
 
-    $('#btnCopyBundle', sh).onclick = () => {
+    $('#btnCopyBundle', sh).onclick = async () => {
       const cur = window.__WINE_PWA_CFG_OBJ__ || loadPwaCfg();
       const code = btoa(unescape(encodeURIComponent(JSON.stringify({
         cellarCode: cur.cellarCode || 'home-cellar-01',
         geminiApiKey: cur.geminiApiKey || '',
         firebaseConfig: cur.firebaseConfig || null
       }))));
-      copyToClipboard(code);
+      await copyToClipboard(code);
       toast('설정 코드를 클립보드에 복사했습니다.');
     };
 
@@ -3264,7 +3148,7 @@ async function moveWineSlot(fromRaw, toRaw) {
 }
 
 /* =========================================================
-   8. 전역 이벤트 위임 & 초기화 (자석 흡착 드래그 & 드롭)
+   8. 전역 이벤트 위임 & 초기화
    ========================================================= */
 let dragSrcSlot = '';
 let dragTargetSlot = '';
@@ -3354,7 +3238,6 @@ document.addEventListener('dragend', () => {
   $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over'));
 });
 
-/* 모바일 터치 길게 눌러 자석 흡착 드래그 & 드롭 */
 document.addEventListener('touchstart', e => {
   const btn = e.target.closest('.inf-cab [data-slot].occ');
   if (!btn || e.touches.length !== 1) return;
@@ -3427,11 +3310,7 @@ document.addEventListener('click', async e => {
   }
 
   const startMove = e.target.closest('[data-startmove]');
-  if (startMove) {
-    S.moveFromSlot = startMove.dataset.startmove;
-    renderBand();
-    return;
-  }
+  if (startMove) { S.moveFromSlot = startMove.dataset.startmove; renderBand(); return; }
 
   const mFlt = e.target.closest('[data-mflt]');
   if (mFlt) { S.memberFilter = mFlt.dataset.mflt; renderCellarView(); return; }
