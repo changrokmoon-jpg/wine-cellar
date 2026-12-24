@@ -261,7 +261,9 @@ svg { width: 21px; height: 21px; flex: none; }
 .slot-btn.taken-other { opacity: .3; cursor: not-allowed; }
 .slot-btn.dragging { opacity: .45; transform: scale(.9); }
 .slot-btn.drop-over { border: 2px solid #fff !important; background: rgba(224,178,87,.45) !important; transform: scale(1.16); z-index: 8; box-shadow: 0 0 12px rgba(224,178,87,.9); }
+.slot-btn.peek-src { box-shadow: 0 0 0 2px #171415, 0 0 0 4px var(--brass), 0 0 14px rgba(224,178,87,.85) !important; z-index: 6; transform: scale(1.12); }
 .slot-btn.move-src { box-shadow: 0 0 0 2px #fff, 0 0 14px 3px var(--brass); animation: slotFlash .8s infinite; z-index: 7; }
+.slot-btn.peek-src { box-shadow: 0 0 0 2px #171415, 0 0 0 3.5px var(--brass), 0 0 12px rgba(224,178,87,.75); z-index: 6; transform: scale(1.08); }
 .slot-btn.match-hit { box-shadow: 0 0 0 2px #171415, 0 0 0 4px #4ee6a8, 0 0 14px rgba(78,230,168,.85) !important; z-index: 5; transform: scale(1.08); }
 .slot-btn.match-dim { opacity: .24; }
 .slot-btn.flash { animation: slotFlash 0.55s ease-in-out 4; z-index: 6; }
@@ -280,6 +282,27 @@ svg { width: 21px; height: 21px; flex: none; }
 .dp-b { flex: 1; min-width: 0; }
 .dp-t { font-size: 0.86rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dp-s { font-size: 0.76rem; color: var(--bmut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 와인 칸 옆 미니 팝오버 메뉴 */
+.slot-pop {
+  position: fixed; z-index: 60;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px; border-radius: 12px;
+  background: #231418; border: 1.5px solid var(--brass);
+  box-shadow: 0 10px 28px rgba(0,0,0,.6);
+  transform: translate(-50%, -100%);
+  animation: popIn .14s ease-out;
+}
+.slot-pop button {
+  min-height: 34px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.1);
+  color: #fff; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+}
+.slot-pop button.pri { background: var(--wine); border-color: var(--wine); }
+@keyframes popIn {
+  from { opacity: 0; transform: translate(-50%, calc(-100% + 6px)) scale(.95); }
+  to { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+}
 
 /* 빠른 셀러 검색 바 */
 .quick-find {
@@ -1257,6 +1280,7 @@ function renderCabinetUnit(unitKey, slotMap, matchedIds = null) {
     const c = w ? (TYPES[w.type]?.c || '#8b1c3a') : '';
     const flash = S.flashSlot === full ? ' flash' : '';
     const moveSrc = S.moveFromSlot === full ? ' move-src' : '';
+    const peekSrc = S.peekSlot === full && !S.moveFromSlot ? ' peek-src' : '';
     const matchCls = matchedIds ? (w && matchedIds.has(w.id) ? ' match-hit' : (w ? ' match-dim' : '')) : '';
     const title = w ? `${formatSlot(full)} · ${w.name} (${w.vintage || 'NV'}) — 드래그하여 이동 가능` : `${formatSlot(full)} · 빈 칸 (눌러서 추가 또는 드롭)`;
     let inner = esc(lbl), lblCls = '';
@@ -1267,7 +1291,7 @@ function renderCabinetUnit(unitKey, slotMap, matchedIds = null) {
       } else if (S.showDeckLabel) { lblCls = ' txt-lbl'; inner = esc(shortWineBadge(w)); }
       else inner = '';
     }
-    return `<button type="button" ${w ? 'draggable="true"' : ''} class="slot-btn ${extraCls}${w ? ' occ ' + st + lblCls : ''}${flash}${moveSrc}${matchCls}" style="${c ? `--c:${c}` : ''}" data-slot="${esc(full)}" title="${esc(title)}" aria-label="${esc(title)}">${inner}</button>`;
+    return `<button type="button" ${w ? 'draggable="true"' : ''} class="slot-btn ${extraCls}${w ? ' occ ' + st + lblCls : ''}${flash}${moveSrc}${peekSrc}${matchCls}" style="${c ? `--c:${c}` : ''}" data-slot="${esc(full)}" title="${esc(title)}" aria-label="${esc(title)}">${inner}</button>`;
   };
   return `<div class="inf-cab">
     ${zones.map(z => `<div class="inf-zone ${z.cls}">
@@ -2331,31 +2355,37 @@ function cleanupTouchDrag() {
   $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over'));
   touchDragSrc = ''; touchDragOver = '';
 }
-document.addEventListener('dragstart', e => { const btn = e.target.closest('.inf-cab [data-slot].occ'); if (!btn) return; dragSrcSlot = btn.dataset.slot; btn.classList.add('dragging'); e.dataTransfer?.setData('text/plain', dragSrcSlot); });
-document.addEventListener('dragover', e => { if (!dragSrcSlot || !e.target.closest('.inf-cab')) return; e.preventDefault(); dragTargetSlot = findNearestSlot(e.clientX, e.clientY, dragSrcSlot); highlightDropTarget(dragTargetSlot); });
-document.addEventListener('drop', async e => { if (!dragSrcSlot || !e.target.closest('.inf-cab')) return; e.preventDefault(); const from = dragSrcSlot, to = dragTargetSlot || findNearestSlot(e.clientX, e.clientY, from); dragSrcSlot = ''; dragTargetSlot = ''; $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over')); if (to && from !== to) await moveWineSlot(from, to); });
-document.addEventListener('dragend', () => { dragSrcSlot = ''; dragTargetSlot = ''; $$('.slot-btn.dragging, .slot-btn.drop-over').forEach(el => el.classList.remove('dragging', 'drop-over')); });
-document.addEventListener('touchstart', e => {
-  const btn = e.target.closest('.inf-cab [data-slot].occ'); if (!btn || e.touches.length !== 1) return;
-  const t = e.touches[0], sid = btn.dataset.slot;
-  touchHoldTimer = setTimeout(() => {
-    touchDragSrc = sid; btn.classList.add('dragging');
-    const w = buildSlotMap().get(sid);
-    touchGhostEl = document.createElement('div');
-    touchGhostEl.style.cssText = 'position:fixed;z-index:99;pointer-events:none;width:48px;height:48px;border-radius:50%;overflow:hidden;border:2px solid #e0b257;background:#2b0710;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;transform:translate(-50%,-125%)';
-    touchGhostEl.innerHTML = w?.photo ? `<img src="${esc(w.photo)}" style="width:100%;height:100%;object-fit:cover">` : esc(shortWineBadge(w || {}));
-    touchGhostEl.style.left = t.clientX + 'px'; touchGhostEl.style.top = t.clientY + 'px';
-    document.body.appendChild(touchGhostEl);
-  }, 360);
-}, { passive: true });
-document.addEventListener('touchmove', e => { if (!touchDragSrc) { if (touchHoldTimer) { clearTimeout(touchHoldTimer); touchHoldTimer = null; } return; } const t = e.touches[0]; if (!t) return; e.preventDefault(); if (touchGhostEl) { touchGhostEl.style.left = t.clientX + 'px'; touchGhostEl.style.top = t.clientY + 'px'; } touchDragOver = findNearestSlot(t.clientX, t.clientY, touchDragSrc); highlightDropTarget(touchDragOver); }, { passive: false });
-document.addEventListener('touchend', async () => { if (touchDragSrc) { const from = touchDragSrc, to = touchDragOver; cleanupTouchDrag(); if (from && to && from !== to) await moveWineSlot(from, to); } else cleanupTouchDrag(); });
+function closeSlotPop() {
+  document.getElementById('slotPop')?.remove();
+}
+function showSlotPop(slotEl, sid, wine) {
+  closeSlotPop();
+  if (!slotEl || !wine) return;
+  const r = slotEl.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.id = 'slotPop';
+  pop.className = 'slot-pop';
+  const popW = 192;
+  const cx = Math.min(window.innerWidth - popW / 2 - 8, Math.max(popW / 2 + 8, r.left + r.width / 2));
+  const topY = r.top < 64 ? (r.bottom + 54) : (r.top - 8);
+  pop.style.left = `${cx}px`;
+  pop.style.top = `${topY}px`;
+  pop.innerHTML = `<button type="button" class="pri" data-pop-info="${esc(wine.id)}">📋 와인 정보</button><button type="button" data-pop-move="${esc(sid)}">⇄ 와인 이동</button>`;
+  document.body.appendChild(pop);
+}
+document.addEventListener('dragstart', e => { const btn = e.target.closest('.inf-cab [data-slot].occ'); if (!btn) return; closeSlotPop(); dragSrcSlot = btn.dataset.slot; btn.classList.add('dragging'); e.dataTransfer?.setData('text/plain', dragSrcSlot); });
 document.addEventListener('touchcancel', cleanupTouchDrag);
 document.addEventListener('contextmenu', e => {
   if (e.target.closest('.inf-cab [data-slot]')) e.preventDefault();
 });
 
 document.addEventListener('click', async e => {
+  const popInfo = e.target.closest('[data-pop-info]');
+  if (popInfo) { closeSlotPop(); S.peekSlot = ''; openWineDetail(popInfo.dataset.popInfo); return; }
+  const popMove = e.target.closest('[data-pop-move]');
+  if (popMove) { closeSlotPop(); S.moveFromSlot = popMove.dataset.popMove; renderBand(); return; }
+  if (!e.target.closest('#slotPop') && !e.target.closest('.inf-cab [data-slot]')) { closeSlotPop(); }
+
   const actEl = e.target.closest('[data-act]');
   if (actEl) {
     const a = actEl.dataset.act;
@@ -2393,10 +2423,25 @@ document.addEventListener('click', async e => {
   const slotBtn = e.target.closest('.inf-cab [data-slot]');
   if (slotBtn) {
     const sid = slotBtn.dataset.slot;
-    if (S.moveFromSlot) { if (S.moveFromSlot === sid) { S.moveFromSlot = ''; renderBand(); } else await moveWineSlot(S.moveFromSlot, sid); return; }
+    if (S.moveFromSlot) {
+      closeSlotPop();
+      if (S.moveFromSlot === sid) { S.moveFromSlot = ''; renderBand(); }
+      else await moveWineSlot(S.moveFromSlot, sid);
+      return;
+    }
     const w = buildSlotMap().get(sid);
-    if (w) { if (S.peekSlot === sid) { S.peekSlot = ''; openWineDetail(w.id); } else { S.peekSlot = sid; renderBand(); } }
-    else { S.peekSlot = ''; openWineForm({ presetSlot: sid }); }
+    if (w) {
+      if (S.peekSlot === sid) {
+        closeSlotPop(); S.peekSlot = ''; openWineDetail(w.id);
+      } else {
+        S.peekSlot = sid;
+        renderBand();
+        const freshBtn = $(`.inf-cab [data-slot="${CSS.escape(sid)}"]`);
+        if (freshBtn) showSlotPop(freshBtn, sid, w);
+      }
+    } else {
+      closeSlotPop(); S.peekSlot = ''; openWineForm({ presetSlot: sid });
+    }
     return;
   }
   const qNote = e.target.closest('[data-qnote]'); if (qNote) { e.stopPropagation(); const w = S.wines.find(x => x.id === qNote.dataset.qnote); if (w) openNoteForm({ wine: w }); return; }
