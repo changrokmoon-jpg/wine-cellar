@@ -1238,6 +1238,63 @@ function openPasteModal(title, placeholder) {
     setTimeout(() => dlg.querySelector('#pasteModalTa')?.focus(), 50);
   });
 }
+
+function showSaveResultModal({ wine, mode = 'cellar', title = '저장 완료' }) {
+  return new Promise(resolve => {
+    const dlg = document.createElement('div');
+    dlg.className = 'dlg';
+    const slots = (wine.slots || []).map(formatSlot);
+    const tp = TYPES[wine.type] || TYPES.red;
+    const isCellar = mode === 'cellar';
+    const isDrunk = mode === 'drunk';
+    const locHtml = isCellar
+      ? (slots.length
+          ? slots.map(s => `<span class="chip on" style="font-size:0.85rem">📍 ${esc(s)}</span>`).join('')
+          : `<span class="chip" style="color:var(--warn);border-color:var(--warn)">📍 위치 미지정 (셀러 목록에서 지정 가능)</span>`)
+      : isDrunk
+        ? `<span class="chip on" style="font-size:0.85rem">🥂 마신 와인 아카이브${wine.drunkDate ? ` (${esc(wine.drunkDate)})` : ''}</span>`
+        : `<span class="chip on" style="font-size:0.85rem">⭐ 위시리스트 (${esc(wine.owner || getMyMember())})</span>`;
+    const actionLabel = isCellar ? '📍 셀러 위치 보기' : (isDrunk ? '🥂 아카이브 보기' : '⭐ 위시리스트 보기');
+
+    dlg.innerHTML = `<div class="dlgbox" style="max-width:400px">
+      <div class="row gap" style="margin-bottom:12px">
+        <div style="width:52px;height:66px;border-radius:10px;overflow:hidden;background:var(--soft);display:grid;place-items:center;flex:none">
+          ${wine.photo ? `<img src="${esc(wine.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : `<div class="b" style="--c:${tp.c};width:34px;height:34px"></div>`}
+        </div>
+        <div style="min-width:0;flex:1">
+          <div style="font-size:0.8rem;font-weight:700;color:var(--ok);margin-bottom:2px">✅ ${esc(title)}</div>
+          <div style="font:700 1.05rem/1.3 'Noto Serif KR',serif;word-break:keep-all">${esc(wine.name)} <span class="vin">${esc(wine.vintage || 'NV')}</span></div>
+          <div class="mut" style="font-size:0.82rem;margin-top:2px">${isCellar ? `보유 ${+wine.qty || 1}병` : isDrunk ? `마신 기록${wine.qty > 0 ? ` · 셀러 잔여 ${wine.qty}병` : ''}` : `담당: ${esc(wine.owner || getMyMember())}`}</div>
+        </div>
+      </div>
+      <div style="background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:16px">
+        <div class="mut" style="font-size:0.78rem;font-weight:700;margin-bottom:6px">저장된 위치</div>
+        <div class="chips">${locHtml}</div>
+      </div>
+      <div class="row gap" style="justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn ghost sm" data-sr-go>${actionLabel}</button>
+        <button type="button" class="btn pri sm" data-sr-ok>확인</button>
+      </div>
+    </div>`;
+    let doneFlag = false;
+    const closeDom = val => {
+      if (doneFlag) return;
+      doneFlag = true;
+      dlg.remove();
+      resolve(val);
+    };
+    const popEntry = registerModalClose(() => closeDom('ok'));
+    const done = val => {
+      if (doneFlag) return;
+      unregisterModalClose(popEntry);
+      closeDom(val);
+    };
+    dlg.querySelector('[data-sr-ok]').onclick = () => done('ok');
+    dlg.querySelector('[data-sr-go]').onclick = () => done('go');
+    dlg.onclick = e => { if (e.target === dlg) done('ok'); };
+    document.body.appendChild(dlg);
+  });
+}
 async function analyzeWineWithAI({ frontImg, backImg, queryText, refUrl, refFile }) {
   const userTaste = (S.set.taste || '').trim();
   const hasRef = Boolean(refUrl || refFile);
@@ -1441,7 +1498,7 @@ function renderBand() {
 
   $('#band').innerHTML = `<div class="wrap">
     <div class="bh ${S.tab !== 'home' ? 'has-home' : ''}">
-      <h1><span class="brand-title">Maison Cave 202</span> <small style="font-size:11px;font-weight:600;color:var(--brass);vertical-align:middle">v2.9</small></h1>
+      <h1><span class="brand-title">Maison Cave 202</span> <small style="font-size:11px;font-weight:600;color:var(--brass);vertical-align:middle">v2.9 · 2026-12-29 07:31</small></h1>
       <p class="bs">
         ${S.tab === 'cellar' ? `<span>보유 <b>${totalBottles}</b> / 202병</span><span>·</span><span>추정 가치 <b>${man(totalValue)}</b></span>` : ''}
         <span class="sync-pill">👤 ${esc(me)}</span>
@@ -1863,18 +1920,18 @@ function openSheet(title, bodyHtml, footHtml = '') {
     setTimeout(() => { sh.remove(); if (!$('#layers .sheet')) document.body.classList.remove('locked'); }, 180);
   };
   const entry = { closeDom };
-  const close = () => {
+  const close = (silent = false) => {
     if (closed) return;
     const idx = sheetStack.indexOf(entry);
     if (idx >= 0) sheetStack.splice(idx, 1);
     closeDom();
-    if (!isPoppingSheet && history.state && history.state.mcSheet) {
+    if (!silent && !isPoppingSheet && history.state && history.state.mcSheet) {
       try { history.back(); } catch {}
     }
   };
   sheetStack.push(entry);
   try { history.pushState({ mcSheet: true, d: sheetStack.length }, ''); } catch {}
-  sh.querySelector('[data-close]').onclick = close;
+  sh.querySelector('[data-close]').onclick = () => close(false);
   $('#layers').appendChild(sh); document.body.classList.add('locked'); requestAnimationFrame(() => sh.classList.add('in'));
   return { sh, close };
 }
@@ -2091,7 +2148,25 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
   };
   $('#btnPickSlots', sh).onclick = () => {
     const qty = Math.max(1, parseInt($('#fQty', sh).value, 10) || 1);
-    openSlotPicker({ wineId: form.id, maxQty: qty, initialSlots: form.slots || [], onDone: (slots) => { form.slots = slots; refreshPickedSlotsUi(); } });
+    openSlotPicker({
+      wineId: form.id,
+      maxQty: qty,
+      initialSlots: form.slots || [],
+      onDone: async (slots) => {
+        form.vault = 'cellar';
+        form.slots = slots;
+        if (slots.length > qty) $('#fQty', sh).value = slots.length;
+        $$('#vPick button', sh).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'cellar'));
+        $('#cellarSlotArea', sh).hidden = false;
+        refreshPickedSlotsUi();
+        if (slots.length && $('#fName', sh).value.trim()) {
+          await commitSaveWine(true);
+          toast(`📍 ${slots.map(formatSlot).join(', ')}에 저장되었습니다. 나머지 정보를 계속 입력하세요.`);
+        } else if (slots.length) {
+          toast(`📍 ${slots.length}칸 선택됨 · 와인명을 입력한 뒤 '저장하기'를 눌러 주세요.`);
+        }
+      }
+    });
   };
 
   const runAiAnalysis = async () => {
@@ -2136,11 +2211,11 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     } catch (e) { aiBox.innerHTML = e.message === 'NO_API_KEY' ? `⚠️ 설정에서 Gemini API Key를 먼저 입력해 주세요.` : `⚠️ AI 분석 실패: ${esc(e.message)}`; }
     finally { $('#btnAi', sh).disabled = false; $('#btnAiRef', sh).disabled = false; }
   };
-  $('#btnAi', sh).onclick = runAiAnalysis; $('#btnAiRef', sh).onclick = runAiAnalysis;
-
-  const commitSaveWine = async () => {
+  $('#btnAi', sh).onclick = runAiAnalysis;
+  $('#btnAiRef', sh).onclick = runAiAnalysis;
+  const commitSaveWine = async (keepOpen = false) => {
     const name = $('#fName', sh).value.trim();
-    const vMode = form.vault || 'cellar';
+    const vMode = (form.slots || []).length > 0 && (form.vault || 'cellar') === 'cellar' ? 'cellar' : (form.vault || 'cellar');
     const qtyVal = vMode === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0;
     const saved = {
       ...form, name,
@@ -2166,8 +2241,19 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       updatedAt: Date.now()
     };
     await saveDoc('wines', saved);
-    toast(isEdit ? '와인 정보를 수정했습니다.' : `'${name}'을(를) 저장했습니다!`);
+    if (keepOpen) return;
     close();
+    const act = await showSaveResultModal({
+      wine: saved,
+      mode: vMode,
+      title: isEdit ? '와인 정보가 수정되었습니다' : (vMode === 'drunk' ? '마신 와인 아카이브에 저장되었습니다' : vMode === 'wish' ? '위시리스트에 저장되었습니다' : '셀러에 저장되었습니다')
+    });
+    if (act === 'go') {
+      if (vMode === 'cellar' && (saved.slots || []).length) jumpToSlot(saved.slots[0]);
+      else if (vMode === 'cellar') { S.tab = 'cellar'; S.vault = 'cellar'; renderAll(); }
+      else if (vMode === 'drunk') { S.tab = 'notes'; S.vault = 'drunk'; S.memSub = 'drunk'; renderAll(); }
+      else { S.tab = 'cellar'; S.vault = 'wish'; renderAll(); }
+    }
   };
   $('#btnSaveWine', sh).onclick = async () => {
     const name = $('#fName', sh).value.trim();
@@ -2176,7 +2262,18 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     const qtyVal = vMode === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0;
     if (vMode === 'cellar' && (form.slots || []).length < qtyVal) {
       if (await confirmDlg('아직 셀러 칸이 모두 지정되지 않았습니다. 지금 선택할까요?', '지금 칸 선택')) {
-        openSlotPicker({ wineId: form.id, maxQty: qtyVal, initialSlots: form.slots || [], onDone: (slots) => { form.slots = slots; refreshPickedSlotsUi(); } });
+        openSlotPicker({
+          wineId: form.id,
+          maxQty: qtyVal,
+          initialSlots: form.slots || [],
+          onDone: async (slots) => {
+            form.vault = 'cellar';
+            form.slots = slots;
+            refreshPickedSlotsUi();
+            await commitSaveWine(true);
+            toast(`📍 ${slots.map(formatSlot).join(', ')}에 저장되었습니다. 나머지 정보를 계속 입력하세요.`);
+          }
+        });
         return;
       }
     }
@@ -2213,45 +2310,99 @@ function openSlotPicker({ wineId, maxQty, initialSlots, onDone }) {
     if (idx >= 0) picked.splice(idx, 1); else { if (picked.length >= maxQty) picked.shift(); picked.push(sid); }
     $('#pickStat', sh).textContent = `선택됨: ${picked.length} / ${maxQty}칸`; renderGrid(box);
   };
-  $('#btnPickOk', sh).onclick = () => { onDone(picked); close(); };
+  $('#btnPickOk', sh).onclick = async () => {
+    const finalSlots = [...picked];
+    close(true);
+    await onDone(finalSlots);
+  };
 }
 
 function openWineDetail(wineId) {
-  const w = S.wines.find(x => x.id === wineId); if (!w) return;
-  const tp = TYPES[w.type] || TYPES.red; const st = winStatus(w);
+  const w = S.wines.find(x => x.id === wineId);
+  if (!w) return;
+  const tp = TYPES[w.type] || TYPES.red;
+  const st = winStatus(w);
   const wNotes = S.notes.filter(n => n.wineId === w.id);
+
   const { sh, close } = openSheet(w.name, `
-    <div class="gal ${w.photo ? '' : 'none'}">${w.photo ? `<img src="${esc(w.photo)}" alt="${esc(w.name)}">` : `<div class="b xl" style="--c:${tp.c}"></div>`}</div>
+    <div class="gal ${w.photo ? '' : 'none'}">
+      ${w.photo ? `<img src="${esc(w.photo)}" alt="${esc(w.name)}">` : `<div class="b xl" style="--c:${tp.c}"></div>`}
+    </div>
     <p class="dprod">${esc(w.producer || tp.k)}</p>
     <h2 class="dname">${esc(w.name)} <span class="vin">${esc(w.vintage || 'NV')}</span></h2>
     <p class="dmeta">${esc([tp.k, w.country, w.region, w.abv ? w.abv + '%' : ''].filter(Boolean).join(' · '))}</p>
+
     <div class="row between" style="margin-top:12px">
-      <div class="qstep"><button type="button" id="qMinus">−</button><span id="qVal">${+w.qty || 0}병</span><button type="button" id="qPlus">+</button></div>
-      <div class="row gap"><button type="button" class="btn sm" id="btnDrinkOne">🥂 1병 마심 기록</button><button type="button" class="btn sm pri" id="btnWriteNote">${ICON.glass}<span>SAT 노트</span></button></div>
+      <div class="qstep">
+        <button type="button" id="qMinus">−</button>
+        <span id="qVal">${+w.qty || 0}병</span>
+        <button type="button" id="qPlus">+</button>
+      </div>
+      <div class="row gap">
+        <button type="button" class="btn sm" id="btnDrinkOne">🥂 1병 마심 기록</button>
+        <button type="button" class="btn sm pri" id="btnWriteNote">${ICON.glass}<span>SAT 노트</span></button>
+      </div>
     </div>
+
     ${w.briefing ? `<div class="dsec"><h3>소믈리에 브리핑</h3><p class="quote">${esc(w.briefing)}</p></div>` : ''}
+
     ${(w.drunkDate || w.drunkPlace || w.drunkOccasion || w.drunkWith || w.broughtBy || w.memoryPhoto) ? `<div class="dsec">
       <h3>🥂 마신 날의 기록 · 모임 추억</h3>
       ${w.memoryPhoto ? `<div style="margin-bottom:10px;border-radius:12px;overflow:hidden;border:1px solid var(--line)"><img src="${esc(w.memoryPhoto)}" alt="추억 사진" style="width:100%;max-height:240px;object-fit:cover;display:block"></div>` : ''}
       <dl class="facts">
-        <div><dt>📅 언제</dt><dd>${esc(w.drunkDate || '—')}</dd></div><div><dt>📍 어디서</dt><dd>${esc(w.drunkPlace || '—')}</dd></div>
-        <div><dt>🎉 어떤 모임</dt><dd>${esc(w.drunkOccasion || '—')}</dd></div><div><dt>🎁 가져온 분</dt><dd>${esc(w.broughtBy || '—')}</dd></div>
+        <div><dt>📅 언제 (마신 날)</dt><dd>${esc(w.drunkDate || '—')}</dd></div>
+        <div><dt>📍 어디서 (장소)</dt><dd>${esc(w.drunkPlace || '—')}</dd></div>
+        <div><dt>🎉 어떤 모임</dt><dd>${esc(w.drunkOccasion || '—')}</dd></div>
+        <div><dt>🎁 누가 가져온 와인</dt><dd>${esc(w.broughtBy || '—')}</dd></div>
         <div style="grid-column:1 / -1"><dt>👥 누구와 함께</dt><dd>${esc(w.drunkWith || '—')}</dd></div>
       </dl>
     </div>` : ''}
-    <div class="dsec"><h3>기본 정보 & 시음 적기</h3><dl class="facts">
-      <div><dt>품종</dt><dd>${esc(w.grapes || '—')}</dd></div><div><dt>시음 적기</dt><dd>${w.winFrom || w.winTo ? `${w.winFrom || '?'} ~ ${w.winTo || '?'} (${ST[st]})` : '—'}</dd></div>
-      <div><dt>구매가 / 시세</dt><dd>${won(w.paidPrice)} / ${won(w.marketPrice)}</dd></div><div><dt>구매처 · 일자</dt><dd>${esc([w.shop, w.buyDate].filter(Boolean).join(' · ') || '—')}</dd></div>
-      <div><dt>추천 페어링</dt><dd>${esc(w.pairing || '—')}</dd></div><div><dt>서빙 · 디캔팅</dt><dd>${esc(w.serveTemp || '—')}</dd></div>
-    </dl>${(w.slots || []).length ? `<div class="chips" style="margin-top:10px">${w.slots.map(s => `<button type="button" class="chip on" data-djump="${esc(normSlot(s))}">📍 ${esc(formatSlot(s))}</button>`).join('')}</div>` : ''}</div>
-    ${(w.vivino || w.ws || w.rp) ? `<div class="dsec"><h3>평론가 & 커뮤니티 점수</h3><div class="scores">${w.vivino ? `<div class="sc"><b>${Number(w.vivino).toFixed(1)}</b><small>Vivino / 5</small></div>` : ''}${w.ws ? `<div class="sc"><b>${w.ws}</b><small>Wine Spectator</small></div>` : ''}${w.rp ? `<div class="sc"><b>${w.rp}</b><small>Robert Parker</small></div>` : ''}</div></div>` : ''}
-    ${(w.wineryNote || w.anecdote || w.labelStory) ? `<div class="dsec"><h3>와인 스토리북</h3><div class="story-grid">${w.wineryNote ? `<div class="story-card"><h4>와인메이커 & 도멘 이야기</h4><p>${esc(w.wineryNote)}</p></div>` : ''}${w.anecdote ? `<div class="story-card"><h4>유명한 일화</h4><p>${esc(w.anecdote)}</p></div>` : ''}${w.labelStory ? `<div class="story-card talk"><h4>이름 · 라벨 유래</h4><p>${esc(w.labelStory)}</p></div>` : ''}</div></div>` : ''}
-    ${wNotes.length ? `<div class="dsec"><h3>SAT 노트 (${wNotes.length})</h3><div class="list">${wNotes.map(n => `<button type="button" class="card" data-dnid="${esc(n.id)}"><div class="thumb"><div class="b" style="--c:${tp.c}"></div></div><div class="cb"><div class="prod">👤 ${esc(n.author || '')} · ${esc(n.date || '')}</div><div class="nm">${esc(n.quality || 'SAT 기록')}</div><div class="meta">${esc(n.memo || '')}</div></div><div class="vv"><b>${n.score ?? '—'}</b></div></button>`).join('')}</div></div>` : ''}
-  `, `<button type="button" class="btn danger" id="btnDelWine">${ICON.trash}<span>삭제</span></button><button type="button" class="btn pri" id="btnEditWine">${ICON.edit}<span>수정·메모</span></button>`);
+
+    <div class="dsec">
+      <h3>기본 정보 & 시음 적기</h3>
+      <dl class="facts">
+        <div><dt>품종</dt><dd>${esc(w.grapes || '—')}</dd></div>
+        <div><dt>시음 적기</dt><dd>${w.winFrom || w.winTo ? `${w.winFrom || '?'} ~ ${w.winTo || '?'} (${ST[st]})` : '—'}</dd></div>
+        <div><dt>구매가 / 시세</dt><dd>${won(w.paidPrice)} / ${won(w.marketPrice)}</dd></div>
+        <div><dt>구매처 · 일자</dt><dd>${esc([w.shop, w.buyDate].filter(Boolean).join(' · ') || '—')}</dd></div>
+        <div><dt>추천 페어링</dt><dd>${esc(w.pairing || '—')}</dd></div>
+        <div><dt>서빙 · 디캔팅</dt><dd>${esc(w.serveTemp || '—')}</dd></div>
+      </dl>
+      ${(w.slots || []).length ? `<div class="chips" style="margin-top:10px">${w.slots.map(s => `<button type="button" class="chip on" data-djump="${esc(normSlot(s))}">📍 ${esc(formatSlot(s))}</button>`).join('')}</div>` : ''}
+    </div>
+
+    ${(w.vivino || w.ws || w.rp) ? `<div class="dsec"><h3>평론가 & 커뮤니티 점수</h3><div class="scores">
+      ${w.vivino ? `<div class="sc"><b>${Number(w.vivino).toFixed(1)}</b><small>Vivino / 5</small></div>` : ''}
+      ${w.ws ? `<div class="sc"><b>${w.ws}</b><small>Wine Spectator</small></div>` : ''}
+      ${w.rp ? `<div class="sc"><b>${w.rp}</b><small>Robert Parker</small></div>` : ''}
+    </div></div>` : ''}
+
+    ${(w.wineryNote || w.anecdote || w.labelStory) ? `<div class="dsec"><h3>와인 스토리북</h3><div class="story-grid">
+      ${w.wineryNote ? `<div class="story-card"><h4>와인메이커 & 도멘 이야기</h4><p>${esc(w.wineryNote)}</p></div>` : ''}
+      ${w.anecdote ? `<div class="story-card"><h4>유명한 일화</h4><p>${esc(w.anecdote)}</p></div>` : ''}
+      ${w.labelStory ? `<div class="story-card talk"><h4>이름 · 라벨 유래</h4><p>${esc(w.labelStory)}</p></div>` : ''}
+    </div></div>` : ''}
+
+    ${wNotes.length ? `<div class="dsec"><h3>SAT 노트 (${wNotes.length})</h3><div class="list">
+      ${wNotes.map(n => `<button type="button" class="card" data-dnid="${esc(n.id)}">
+        <div class="thumb"><div class="b" style="--c:${tp.c}"></div></div>
+        <div class="cb"><div class="prod">👤 ${esc(n.author || '')} · ${esc(n.date || '')}</div><div class="nm">${esc(n.quality || 'SAT 기록')}</div><div class="meta">${esc(n.memo || '')}</div></div>
+        <div class="vv"><b>${n.score ?? '—'}</b></div>
+      </button>`).join('')}
+    </div></div>` : ''}
+  `, `
+    <button type="button" class="btn danger" id="btnDelWine">${ICON.trash}<span>삭제</span></button>
+    <button type="button" class="btn pri" id="btnEditWine">${ICON.edit}<span>수정·메모</span></button>
+  `);
 
   $$('[data-djump]', sh).forEach(b => b.onclick = () => { close(); jumpToSlot(b.dataset.djump); });
-  $$('[data-dnid]', sh).forEach(b => b.onclick = () => { const n = S.notes.find(x => x.id === b.dataset.dnid); if (n) { close(); openNoteForm({ note: n }); } });
-  $('#qMinus', sh).onclick = async () => { const nextQty = Math.max(0, (+w.qty || 0) - 1); await saveDoc('wines', { ...w, qty: nextQty, slots: (w.slots || []).slice(0, nextQty), vault: nextQty === 0 ? 'drunk' : 'cellar', updatedAt: Date.now() }); $('#qVal', sh).textContent = `${nextQty}병`; };
+  $$('[data-dnid]', sh).forEach(b => b.onclick = () => { const n = S.notes.find(x => x.id === b.dataset.dnid); if (n) { close(); setTimeout(() => openNoteForm({ note: n }), 60); } });
+
+  $('#qMinus', sh).onclick = async () => {
+    const nextQty = Math.max(0, (+w.qty || 0) - 1);
+    await saveDoc('wines', { ...w, qty: nextQty, slots: (w.slots || []).slice(0, nextQty), vault: nextQty === 0 ? 'drunk' : 'cellar', updatedAt: Date.now() });
+    $('#qVal', sh).textContent = `${nextQty}병`;
+  };
   $('#qPlus', sh).onclick = async () => {
     const nextQty = (+w.qty || 0) + 1;
     await saveDoc('wines', { ...w, qty: nextQty, vault: 'cellar', updatedAt: Date.now() });
@@ -2277,40 +2428,99 @@ function openWineDetail(wineId) {
       drunkOccasion: rec.drunkOccasion,
       broughtBy: rec.broughtBy,
       drunkWith: rec.drunkWith,
-      memoryPhoto: rec.memoryPhoto || w.memoryPhoto || '',
+      memoryPhoto: rec.memoryPhoto,
       updatedAt: Date.now()
     };
     await saveDoc('wines', updatedWine);
-    toast(`🥂 '${w.name}' 마신 기록을 저장했습니다!`);
     close();
-    if (rec.goSat) openNoteForm({ wine: updatedWine });
+    if (rec.goSat) {
+      toast(`🥂 '${w.name}' 마신 기록 저장 완료! 이어서 SAT 노트를 작성하세요.`);
+      setTimeout(() => openNoteForm({ wine: updatedWine }), 60);
+    } else {
+      const act = await showSaveResultModal({
+        wine: updatedWine,
+        mode: 'drunk',
+        title: '마신 와인 아카이브에 저장되었습니다'
+      });
+      if (act === 'go') { S.tab = 'notes'; S.vault = 'drunk'; S.memSub = 'drunk'; renderAll(); }
+    }
   };
-  $('#btnWriteNote', sh).onclick = () => { close(); openNoteForm({ wine: w }); };
-  $('#btnEditWine', sh).onclick = () => { close(); openWineForm({ wine: w }); };
-  $('#btnDelWine', sh).onclick = async () => { if (await confirmDlg(`'${w.name}' 기록을 삭제할까요?`, '삭제')) { await delDoc('wines', w.id); toast('삭제되었습니다.'); close(); } };
+  $('#btnWriteNote', sh).onclick = () => { close(); setTimeout(() => openNoteForm({ wine: w }), 60); };
+  $('#btnEditWine', sh).onclick = () => { close(); setTimeout(() => openWineForm({ wine: w }), 60); };
+  $('#btnDelWine', sh).onclick = async () => {
+    if (await confirmDlg(`'${w.name}' 기록을 삭제할까요?`, '삭제')) {
+      await delDoc('wines', w.id);
+      toast('삭제되었습니다.');
+      close();
+    }
+  };
 }
 
 function openNoteForm({ wine = null, note = null } = {}) {
-  const me = getMyMember(); const members = getAllMembers();
+  const me = getMyMember();
+  const members = getAllMembers();
   const n = clone(note) || {
-    id: uid('n_'), wineId: wine?.id || '', wineName: wine?.name || '', producer: wine?.producer || '', vintage: wine?.vintage || '', type: wine?.type || 'red',
-    author: me, date: wine?.drunkDate || today(), place: wine?.drunkPlace || '', occasion: wine?.drunkOccasion || '', companions: wine?.drunkWith || '', broughtBy: wine?.broughtBy || '',
-    nose: [], palate: [], score: 88, memo: '', photo: wine?.photo || ''
+    id: uid('n_'),
+    wineId: wine?.id || '',
+    wineName: wine?.name || '',
+    producer: wine?.producer || '',
+    vintage: wine?.vintage || '',
+    type: wine?.type || 'red',
+    author: me,
+    date: wine?.drunkDate || today(),
+    place: wine?.drunkPlace || '',
+    occasion: wine?.drunkOccasion || '',
+    companions: wine?.drunkWith || '',
+    broughtBy: wine?.broughtBy || '',
+    nose: [], palate: [],
+    score: 88, memo: '', photo: wine?.photo || ''
   };
+
   const { sh, close } = openSheet(note ? 'SAT 노트 수정' : 'WSET SAT 노트 작성', `
     <label class="fl"><span class="lb">와인명 *</span><input type="text" id="nName" value="${esc(n.wineName)}"></label>
-    <div class="g2"><label class="fl"><span class="lb">빈티지</span><input type="text" id="nVin" value="${esc(n.vintage)}"></label><label class="fl"><span class="lb">📅 마신 날짜</span><input type="date" id="nDate" value="${esc(n.date)}"></label></div>
-    <div class="g2"><label class="fl"><span class="lb">📍 장소</span><input type="text" id="nPlace" value="${esc(n.place || '')}"></label><label class="fl"><span class="lb">🎉 어떤 모임</span><input type="text" id="nOccasion" value="${esc(n.occasion || '')}"></label></div>
-    <div class="g2"><label class="fl"><span class="lb">👥 누구와 함께</span><input type="text" id="nCompanions" value="${esc(n.companions || '')}"></label><label class="fl"><span class="lb">🎁 가져온 분</span><input type="text" id="nBroughtBy" value="${esc(n.broughtBy || '')}"></label></div>
-    <div class="fl"><span class="lb">시음 작성자</span><div class="pills" id="nAuthors">${members.map(m => `<button type="button" class="pill" data-nau="${esc(m)}" aria-pressed="${(n.author || me) === m}">👤 ${esc(m)}</button>`).join('')}</div></div>
-    <div class="fl"><span class="lb">타입</span><div class="pills" id="nTypes">${TKEYS.map(k => `<button type="button" class="pill" data-nt="${k}" aria-pressed="${(n.type || 'red') === k}">${esc(TYPES[k].k)}</button>`).join('')}</div></div>
-    ${SAT.map(sec => `<fieldset class="fs"><h3>${esc(sec.sec)}</h3>${sec.items.map(it => {
-      const condAttr = it.tan ? 'data-sat-cond="tan"' : (it.spark ? 'data-sat-cond="spark"' : '');
-      if (it.text) return `<label class="fl" ${condAttr}><span class="lb">${esc(it.t)}</span><input type="text" data-sat="${it.k}" value="${esc(n[it.k] || '')}" placeholder="${esc(it.ph || '')}"></label>`;
-      if (it.aroma) { const picked = new Set(n[it.k] || []); return `<div class="fl" ${condAttr}><span class="lb">${esc(it.t)}</span><div class="chips" data-aroma="${it.k}">${AROMA.map(a => `<button type="button" class="chip ${picked.has(a) ? 'on' : ''}" data-aval="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>`; }
-      const opts = it.k === 'color' ? colorSet(n.type || 'red') : (it.o || []);
-      return `<div class="fl" ${condAttr}><span class="lb">${esc(it.t)}</span><div class="pills" data-satp="${it.k}">${opts.map(o => `<button type="button" class="pill" data-oval="${esc(o)}" aria-pressed="${n[it.k] === o}">${esc(o)}</button>`).join('')}</div></div>`;
-    }).join('')}</fieldset>`).join('')}
+    <div class="g2">
+      <label class="fl"><span class="lb">빈티지</span><input type="text" id="nVin" value="${esc(n.vintage)}"></label>
+      <label class="fl"><span class="lb">📅 마신 날짜</span><input type="date" id="nDate" value="${esc(n.date)}"></label>
+    </div>
+    <div class="g2">
+      <label class="fl"><span class="lb">📍 장소 / 레스토랑</span><input type="text" id="nPlace" value="${esc(n.place || '')}" placeholder="예: 집, 청담 〇〇"></label>
+      <label class="fl"><span class="lb">🎉 어떤 모임</span><input type="text" id="nOccasion" value="${esc(n.occasion || '')}" placeholder="예: 기념일, 와인 모임"></label>
+    </div>
+    <div class="g2">
+      <label class="fl"><span class="lb">👥 누구와 함께</span><input type="text" id="nCompanions" value="${esc(n.companions || '')}" placeholder="예: Nicole, 지인들"></label>
+      <label class="fl"><span class="lb">🎁 누가 가져온 와인</span><input type="text" id="nBroughtBy" value="${esc(n.broughtBy || '')}" placeholder="예: 내 셀러, ○○님 지참"></label>
+    </div>
+    <div class="fl">
+      <span class="lb">시음 작성자</span>
+      <div class="pills" id="nAuthors">
+        ${members.map(m => `<button type="button" class="pill" data-nau="${esc(m)}" aria-pressed="${(n.author || me) === m}">👤 ${esc(m)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="fl">
+      <span class="lb">타입</span>
+      <div class="pills" id="nTypes">
+        ${TKEYS.map(k => `<button type="button" class="pill" data-nt="${k}" aria-pressed="${(n.type || 'red') === k}">${esc(TYPES[k].k)}</button>`).join('')}
+      </div>
+    </div>
+
+    ${SAT.map(sec => `<fieldset class="fs">
+      <h3>${esc(sec.sec)}</h3>
+      ${sec.items.map(it => {
+        if (it.text) return `<label class="fl"><span class="lb">${esc(it.t)}</span><input type="text" data-sat="${it.k}" value="${esc(n[it.k] || '')}" placeholder="${esc(it.ph || '')}"></label>`;
+        if (it.aroma) {
+          const picked = new Set(n[it.k] || []);
+          return `<div class="fl"><span class="lb">${esc(it.t)}</span><div class="chips" data-aroma="${it.k}">
+            ${AROMA.map(a => `<button type="button" class="chip ${picked.has(a) ? 'on' : ''}" data-aval="${esc(a)}">${esc(a)}</button>`).join('')}
+          </div></div>`;
+        }
+        const opts = it.k === 'color' ? colorSet(n.type || 'red') : (it.o || []);
+        const extraAttr = `${it.tan ? ' data-tan-row="1"' : ''}${it.spark ? ' data-spark-row="1"' : ''}`;
+        return `<div class="fl"${extraAttr}><span class="lb">${esc(it.t)}</span><div class="pills" data-satp="${it.k}">
+          ${opts.map(o => `<button type="button" class="pill" data-oval="${esc(o)}" aria-pressed="${n[it.k] === o}">${esc(o)}</button>`).join('')}
+        </div></div>`;
+      }).join('')}
+    </fieldset>`).join('')}
+
     <fieldset class="fs">
       <h3>종합 점수 & 자유 메모</h3>
       <div class="score-row">
@@ -2323,10 +2533,11 @@ function openNoteForm({ wine = null, note = null } = {}) {
   `, `${note ? `<button type="button" class="btn danger" id="btnDelNote">삭제</button>` : ''}<button type="button" class="btn pri" id="btnSaveNote">SAT 노트 저장</button>`);
 
   const syncSatTypeRows = () => {
-    const showTan = n.type === 'red' || n.type === 'orange';
-    const showSpark = n.type === 'sparkling';
-    $$('[data-sat-cond="tan"]', sh).forEach(el => { el.hidden = !showTan; });
-    $$('[data-sat-cond="spark"]', sh).forEach(el => { el.hidden = !showSpark; });
+    const t = n.type || 'red';
+    const showTan = t === 'red' || t === 'orange';
+    const showSpark = t === 'sparkling';
+    $$('[data-tan-row]', sh).forEach(el => { el.hidden = !showTan; });
+    $$('[data-spark-row]', sh).forEach(el => { el.hidden = !showSpark; });
     if (!showTan) {
       n.tannin = '';
       n.tanninNature = '';
@@ -2339,42 +2550,93 @@ function openNoteForm({ wine = null, note = null } = {}) {
   };
   syncSatTypeRows();
 
-  const bindColorPills = () => {
-    const colorBox = $('[data-satp="color"]', sh); if (!colorBox) return;
-    $$('.pill', colorBox).forEach(b => b.onclick = () => { n.color = n.color === b.dataset.oval ? '' : b.dataset.oval; $$('.pill', colorBox).forEach(x => x.setAttribute('aria-pressed', n.color === x.dataset.oval)); });
-  };
-  $$('#nTypes .pill', sh).forEach(b => b.onclick = () => {
-    n.type = b.dataset.nt; $$('#nTypes .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
-    const colorBox = $('[data-satp="color"]', sh);
-    if (colorBox) {
-      const nextColors = colorSet(n.type);
-      if (n.color && !nextColors.includes(n.color)) n.color = '';
-      colorBox.innerHTML = nextColors.map(o => `<button type="button" class="pill" data-oval="${esc(o)}" aria-pressed="${n.color === o}">${esc(o)}</button>`).join('');
-      bindColorPills();
-    }
-    syncSatTypeRows();
+  $$('#nTypes .pill', sh).forEach(b => {
+    b.onclick = () => {
+      n.type = b.dataset.nt;
+      $$('#nTypes .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
+      syncSatTypeRows();
+    };
   });
-  $$('#nAuthors .pill', sh).forEach(b => b.onclick = () => { n.author = b.dataset.nau; $$('#nAuthors .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $$('#nAuthors .pill', sh).forEach(b => {
+    b.onclick = () => {
+      n.author = b.dataset.nau;
+      $$('#nAuthors .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+  });
   $$('[data-satp]', sh).forEach(box => {
     const k = box.dataset.satp;
-    $$('.pill', box).forEach(b => b.onclick = () => { n[k] = n[k] === b.dataset.oval ? '' : b.dataset.oval; $$('.pill', box).forEach(x => x.setAttribute('aria-pressed', n[k] === x.dataset.oval)); });
+    $$('.pill', box).forEach(b => {
+      b.onclick = () => {
+        n[k] = n[k] === b.dataset.oval ? '' : b.dataset.oval;
+        $$('.pill', box).forEach(x => x.setAttribute('aria-pressed', n[k] === x.dataset.oval));
+      };
+    });
   });
   $$('[data-aroma]', sh).forEach(box => {
     const k = box.dataset.aroma;
-    $$('.chip', box).forEach(b => b.onclick = () => { const set = new Set(n[k] || []); if (set.has(b.dataset.aval)) set.delete(b.dataset.aval); else set.add(b.dataset.aval); n[k] = [...set]; b.classList.toggle('on', set.has(b.dataset.aval)); });
+    $$('.chip', box).forEach(b => {
+      b.onclick = () => {
+        const set = new Set(n[k] || []);
+        if (set.has(b.dataset.aval)) set.delete(b.dataset.aval); else set.add(b.dataset.aval);
+        n[k] = [...set];
+        b.classList.toggle('on', set.has(b.dataset.aval));
+      };
+    });
   });
-  $('#nScore', sh).oninput = e => { const v = parseInt(e.target.value, 10); n.score = v; $('#nScoreOut', sh).textContent = v; $('#nGradeOut', sh).textContent = grade(v); };
-  if (note) $('#btnDelNote', sh).onclick = async () => { if (await confirmDlg('이 SAT 노트를 삭제할까요?', '삭제')) { await delDoc('notes', n.id); toast('삭제되었습니다.'); close(); } };
+  $('#nScore', sh).oninput = e => {
+    const v = parseInt(e.target.value, 10);
+    n.score = v;
+    $('#nScoreOut', sh).textContent = v;
+    $('#nGradeOut', sh).textContent = grade(v);
+  };
+  if (note) {
+    $('#btnDelNote', sh).onclick = async () => {
+      if (await confirmDlg('이 SAT 노트를 삭제할까요?', '삭제')) {
+        await delDoc('notes', n.id);
+        toast('삭제되었습니다.');
+        close();
+      }
+    };
+  }
   $('#btnSaveNote', sh).onclick = async () => {
-    const wineName = $('#nName', sh).value.trim(); if (!wineName) { toast('와인명을 입력해 주세요.'); return; }
+    const wineName = $('#nName', sh).value.trim();
+    if (!wineName) { toast('와인명을 입력해 주세요.'); return; }
     $$('[data-sat]', sh).forEach(inp => { n[inp.dataset.sat] = inp.value.trim(); });
-    const noteDate = $('#nDate', sh).value, notePlace = $('#nPlace', sh).value.trim(), noteOccasion = $('#nOccasion', sh).value.trim(), noteCompanions = $('#nCompanions', sh).value.trim(), noteBroughtBy = $('#nBroughtBy', sh).value.trim();
-    await saveDoc('notes', { ...n, wineName, vintage: $('#nVin', sh).value.trim(), date: noteDate, place: notePlace, occasion: noteOccasion, companions: noteCompanions, broughtBy: noteBroughtBy, memo: $('#nMemo', sh).value.trim(), updatedAt: Date.now() });
+    const noteDate = $('#nDate', sh).value;
+    const notePlace = $('#nPlace', sh).value.trim();
+    const noteOccasion = $('#nOccasion', sh).value.trim();
+    const noteCompanions = $('#nCompanions', sh).value.trim();
+    const noteBroughtBy = $('#nBroughtBy', sh).value.trim();
+
+    await saveDoc('notes', {
+      ...n,
+      wineName,
+      vintage: $('#nVin', sh).value.trim(),
+      date: noteDate,
+      place: notePlace,
+      occasion: noteOccasion,
+      companions: noteCompanions,
+      broughtBy: noteBroughtBy,
+      memo: $('#nMemo', sh).value.trim(),
+      updatedAt: Date.now()
+    });
+
     if (n.wineId) {
-      const lw = S.wines.find(x => x.id === n.wineId);
-      if (lw) await saveDoc('wines', { ...lw, drunkDate: noteDate || lw.drunkDate || '', drunkPlace: notePlace || lw.drunkPlace || '', drunkOccasion: noteOccasion || lw.drunkOccasion || '', drunkWith: noteCompanions || lw.drunkWith || '', broughtBy: noteBroughtBy || lw.broughtBy || '', updatedAt: Date.now() });
+      const linkedWine = S.wines.find(x => x.id === n.wineId);
+      if (linkedWine) {
+        await saveDoc('wines', {
+          ...linkedWine,
+          drunkDate: noteDate || linkedWine.drunkDate || '',
+          drunkPlace: notePlace || linkedWine.drunkPlace || '',
+          drunkOccasion: noteOccasion || linkedWine.drunkOccasion || '',
+          drunkWith: noteCompanions || linkedWine.drunkWith || '',
+          broughtBy: noteBroughtBy || linkedWine.broughtBy || '',
+          updatedAt: Date.now()
+        });
+      }
     }
-    toast('SAT 노트와 모임 기록을 저장했습니다.'); close();
+    toast('SAT 노트와 모임 기록을 저장했습니다.');
+    close();
   };
 }
 
