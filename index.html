@@ -108,9 +108,9 @@ svg { width: 21px; height: 21px; flex: none; }
 /* 상단 밴드 */
 .band { background: linear-gradient(180deg, #2b0710 0%, #1c0d12 42%, #141112 100%); color: var(--bink); padding-bottom: 16px; }
 .bh { position: relative; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: 10px; }
-.bh h1 { margin: 0; padding-right: 124px; font: 700 clamp(1.16rem, 4.8vw, 1.38rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; word-break: keep-all; }
+.bh h1 { margin: 0; padding-right: 48px; font: 700 clamp(1.16rem, 4.8vw, 1.38rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; word-break: keep-all; }
 .bh h1 .brand-title { white-space: nowrap; }
-.bh.has-home h1 { padding-right: 184px; }
+.bh.has-home h1 { padding-right: 112px; }
 .bs { margin: 6px 0 0; color: var(--bmut); font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bs b { color: var(--bink); font-weight: 700; }
 .sync-pill {
@@ -1496,17 +1496,16 @@ function renderBand() {
   const matchedList = searchOn ? filteredWines() : [];
   const matchedIds = searchOn ? new Set(matchedList.map(w => w.id)) : null;
 
+  const lmDate = new Date(document.lastModified);
+  const buildStamp = Number.isFinite(lmDate.getTime())
+    ? `${lmDate.getFullYear()}-${pad(lmDate.getMonth() + 1)}-${pad(lmDate.getDate())} ${pad(lmDate.getHours())}:${pad(lmDate.getMinutes())}`
+    : '2026-12-29 07:34';
+
   $('#band').innerHTML = `<div class="wrap">
     <div class="bh ${S.tab !== 'home' ? 'has-home' : ''}">
-      <h1><span class="brand-title">Maison Cave 202</span> <small style="font-size:11px;font-weight:600;color:var(--brass);vertical-align:middle">v2.9 · 2026-12-29 07:31</small></h1>
-      <p class="bs">
-        ${S.tab === 'cellar' ? `<span>보유 <b>${totalBottles}</b> / 202병</span><span>·</span><span>추정 가치 <b>${man(totalValue)}</b></span>` : ''}
-        <span class="sync-pill">👤 ${esc(me)}</span>
-        <span class="sync-pill">${esc(S.syncState)}</span>
-      </p>
+      <h1><span class="brand-title">Maison Cave 202</span> <small style="font-size:11px;font-weight:600;color:var(--brass);vertical-align:middle">v2.9 · ${buildStamp}</small></h1>
       <div class="top-acts">
         ${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠<span>홈</span></button>` : ''}
-        <button type="button" class="top-btn" data-act="scan">${ICON.plus}<span>추가</span></button>
         <button type="button" class="gear" data-act="settings" aria-label="설정">${ICON.cog}</button>
       </div>
     </div>
