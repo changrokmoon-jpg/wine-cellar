@@ -608,7 +608,19 @@ function confirmDlg(msg, okLabel = '확인') {
         <button type="button" class="btn pri sm" data-dlg-yes>${esc(okLabel)}</button>
       </div>
     </div>`;
-    const done = val => { dlg.remove(); resolve(val); };
+    let doneFlag = false;
+    const closeDom = val => {
+      if (doneFlag) return;
+      doneFlag = true;
+      dlg.remove();
+      resolve(val);
+    };
+    const popEntry = registerModalClose(() => closeDom(false));
+    const done = val => {
+      if (doneFlag) return;
+      unregisterModalClose(popEntry);
+      closeDom(val);
+    };
     dlg.querySelector('[data-dlg-no]').onclick = () => done(false);
     dlg.querySelector('[data-dlg-yes]').onclick = () => done(true);
     dlg.onclick = e => { if (e.target === dlg) done(false); };
@@ -662,6 +674,19 @@ function openDrinkRecordModal(wine) {
         <button type="button" class="btn pri sm" data-dm-sat>저장 후 SAT 노트</button>
       </div>
     </div>`;
+    let doneFlag = false;
+    const closeDom = val => {
+      if (doneFlag) return;
+      doneFlag = true;
+      dlg.remove();
+      resolve(val);
+    };
+    const popEntry = registerModalClose(() => closeDom(null));
+    const finish = val => {
+      if (doneFlag) return;
+      unregisterModalClose(popEntry);
+      closeDom(val);
+    };
     const updateDmMem = () => {
       dlg.querySelector('#dmMemPrev').innerHTML = memPhoto
         ? `<img src="${esc(memPhoto)}" alt="추억 사진" style="width:100%;height:100%;object-fit:cover">`
@@ -684,7 +709,7 @@ function openDrinkRecordModal(wine) {
     };
     dlg.querySelector('#dmBtnMemDel').onclick = () => { memPhoto = ''; updateDmMem(); };
     const collect = (goSat) => {
-      const val = {
+      finish({
         goSat,
         drunkDate: dlg.querySelector('#dmDate').value || today(),
         drunkPlace: dlg.querySelector('#dmPlace').value.trim(),
@@ -692,14 +717,12 @@ function openDrinkRecordModal(wine) {
         broughtBy: dlg.querySelector('#dmBrought').value.trim(),
         drunkWith: dlg.querySelector('#dmWith').value.trim(),
         memoryPhoto: memPhoto
-      };
-      dlg.remove();
-      resolve(val);
+      });
     };
-    dlg.querySelector('[data-dm-no]').onclick = () => { dlg.remove(); resolve(null); };
+    dlg.querySelector('[data-dm-no]').onclick = () => finish(null);
     dlg.querySelector('[data-dm-save]').onclick = () => collect(false);
     dlg.querySelector('[data-dm-sat]').onclick = () => collect(true);
-    dlg.onclick = e => { if (e.target === dlg) { dlg.remove(); resolve(null); } };
+    dlg.onclick = e => { if (e.target === dlg) finish(null); };
     document.body.appendChild(dlg);
   });
 }
@@ -1031,13 +1054,13 @@ function attachListeners() {
   ));
 }
 
-async function saveDoc(col, obj) {
+async function saveDoc(col, obj, opts = {}) {
   const arr = col === 'wines' ? S.wines : S.notes;
   const idx = arr.findIndex(x => x.id === obj.id);
   const nextObj = clone(obj);
   if (idx < 0) arr.push(nextObj); else arr[idx] = nextObj;
   saveLocalFallback();
-  renderAll();
+  if (!opts.skipRender) renderAll();
   if (S.syncMode !== 'cloud' || !db) return true;
   try {
     const data = clone(obj); delete data.id;
@@ -1046,7 +1069,7 @@ async function saveDoc(col, obj) {
   } catch (e) {
     console.error('saveDoc error:', e);
     const retry = await confirmDlg(`클라우드 저장에 실패했습니다.\n(이 기기 로컬에는 임시 보관되었습니다.)\n\n오류: ${e?.message || '네트워크/권한 확인'}\n지금 다시 저장을 시도할까요?`, '재시도');
-    if (retry) return saveDoc(col, obj);
+    if (retry) return saveDoc(col, obj, opts);
     toast('⚠️ 클라우드 미동기화 상태 (로컬에 임시 보관됨)', 4000);
     return false;
   }
@@ -1195,7 +1218,19 @@ function openPasteModal(title, placeholder) {
         <button type="button" class="btn pri sm" data-pm-yes>적용하기</button>
       </div>
     </div>`;
-    const done = val => { dlg.remove(); resolve(val); };
+    let doneFlag = false;
+    const closeDom = val => {
+      if (doneFlag) return;
+      doneFlag = true;
+      dlg.remove();
+      resolve(val);
+    };
+    const popEntry = registerModalClose(() => closeDom(''));
+    const done = val => {
+      if (doneFlag) return;
+      unregisterModalClose(popEntry);
+      closeDom(val);
+    };
     dlg.querySelector('[data-pm-no]').onclick = () => done('');
     dlg.querySelector('[data-pm-yes]').onclick = () => done(dlg.querySelector('#pasteModalTa').value.trim());
     dlg.onclick = e => { if (e.target === dlg) done(''); };
@@ -1773,13 +1808,16 @@ function renderTabs() {
   const tabs = [['home', '홈', homeIconSvg()], ['cellar', '셀러', ICON.rack], ['notes', '아카이브', ICON.glass], ['stats', '통계', ICON.chart]];
   $$('.tabs .tab').forEach((btn, idx) => {
     const [k, label, svg] = tabs[idx];
-    btn.dataset.tab = k; btn.setAttribute('aria-current', S.tab === k ? 'page' : 'false'); btn.innerHTML = `${svg}<span>${label}</span>`;
+    btn.dataset.tab = k;
+    btn.setAttribute('aria-current', S.tab === k ? 'page' : 'false');
+    btn.innerHTML = `${svg}<span>${label}</span>`;
   });
   $('.tabs .fab').innerHTML = ICON.plus;
 }
 
 function renderAll() {
-  renderBand(); renderTabs();
+  renderBand();
+  renderTabs();
   if (S.tab === 'home') renderHomeView();
   else if (S.tab === 'cellar') renderCellarView();
   else if (S.tab === 'notes') renderNotesView();
@@ -1787,9 +1825,23 @@ function renderAll() {
   else renderDictView();
 }
 
-/* 7. 풀스크린 시트 레이어 */
+/* 7. 풀스크린 시트 & 모달 백 키 레이어 */
 const sheetStack = [];
 let isPoppingSheet = false;
+
+function registerModalClose(closeDom) {
+  const entry = { closeDom, isModal: true };
+  sheetStack.push(entry);
+  try { history.pushState({ mcSheet: true, d: sheetStack.length }, ''); } catch {}
+  return entry;
+}
+function unregisterModalClose(entry) {
+  const idx = sheetStack.indexOf(entry);
+  if (idx >= 0) sheetStack.splice(idx, 1);
+  if (!isPoppingSheet && history.state && history.state.mcSheet) {
+    try { history.back(); } catch {}
+  }
+}
 
 window.addEventListener('popstate', () => {
   if (!sheetStack.length) return;
@@ -2218,7 +2270,8 @@ function openWineDetail(wineId) {
       qty: nextQty,
       slots: (w.slots || []).slice(0, nextQty),
       vault: nextQty === 0 ? 'drunk' : 'cellar',
-      owner: me,
+      owner: w.owner || me,
+      lastDrunkBy: me,
       drunkDate: rec.drunkDate,
       drunkPlace: rec.drunkPlace,
       drunkOccasion: rec.drunkOccasion,
@@ -2429,8 +2482,15 @@ function openSettingsSheet() {
     const inp = $('#inJson'); inp.value = '';
     inp.onchange = async () => {
       const f = inp.files?.[0]; if (!f) return;
-      try { const data = JSON.parse(await f.text()); for (const w of (data.wines || [])) await saveDoc('wines', { ...w, id: w.id || uid('w_') }); for (const n of (data.notes || [])) await saveDoc('notes', { ...n, id: n.id || uid('n_') }); if (data.set) await saveSet(data.set); toast('백업 데이터를 복원했습니다.'); close(); }
-      catch { toast('JSON 파일을 읽지 못했습니다.'); }
+      try {
+        const data = JSON.parse(await f.text());
+        for (const w of (data.wines || [])) await saveDoc('wines', { ...w, id: w.id || uid('w_') }, { skipRender: true });
+        for (const n of (data.notes || [])) await saveDoc('notes', { ...n, id: n.id || uid('n_') }, { skipRender: true });
+        if (data.set) await saveSet(data.set);
+        else renderAll();
+        toast('백업 데이터를 복원했습니다.');
+        close();
+      } catch { toast('JSON 파일을 읽지 못했습니다.'); }
     };
     inp.click();
   };
