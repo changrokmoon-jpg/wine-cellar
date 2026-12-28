@@ -2109,7 +2109,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       drunkWith: $('#fDrunkWith', sh)?.value.trim() || '',
       broughtBy: $('#fBroughtBy', sh)?.value.trim() || '',
       memoryPhoto: memoryImg?.dataUrl || '',
-      qty: qtyVal, slots: vMode === 'cellar' ? (form.slots || []) : [],
+      qty: qtyVal, slots: vMode === 'cellar' ? (form.slots || []).slice(0, qtyVal) : [],
       photo: frontImg?.dataUrl || '', thumbPhoto: frontImg?.thumbUrl || form.thumbPhoto || '',
       updatedAt: Date.now()
     };
@@ -2124,7 +2124,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     const qtyVal = vMode === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0;
     if (vMode === 'cellar' && (form.slots || []).length < qtyVal) {
       if (await confirmDlg('아직 셀러 칸이 모두 지정되지 않았습니다. 지금 선택할까요?', '지금 칸 선택')) {
-        openSlotPicker({ wineId: form.id, maxQty: qtyVal, initialSlots: form.slots || [], onDone: async (slots) => { form.slots = slots; refreshPickedSlotsUi(); await commitSaveWine(); } });
+        openSlotPicker({ wineId: form.id, maxQty: qtyVal, initialSlots: form.slots || [], onDone: (slots) => { form.slots = slots; refreshPickedSlotsUi(); } });
         return;
       }
     }
@@ -2274,6 +2274,15 @@ function openNoteForm({ wine = null, note = null } = {}) {
     const showSpark = n.type === 'sparkling';
     $$('[data-sat-cond="tan"]', sh).forEach(el => { el.hidden = !showTan; });
     $$('[data-sat-cond="spark"]', sh).forEach(el => { el.hidden = !showSpark; });
+    if (!showTan) {
+      n.tannin = '';
+      n.tanninNature = '';
+      $$('[data-satp="tannin"] .pill, [data-satp="tanninNature"] .pill', sh).forEach(p => p.setAttribute('aria-pressed', 'false'));
+    }
+    if (!showSpark) {
+      n.mousse = '';
+      $$('[data-satp="mousse"] .pill', sh).forEach(p => p.setAttribute('aria-pressed', 'false'));
+    }
   };
   syncSatTypeRows();
 
@@ -2586,7 +2595,7 @@ document.addEventListener('click', async e => {
     else if (a === 'settings') openSettingsSheet();
     else if (a === 'filter') openFilterSheet();
     else if (a === 'newnote') openNoteForm();
-    else if (a === 'togglelbl') { S.showDeckLabel = !S.showDeckLabel; renderBand(); }
+    else if (a === 'togglelbl') { closeSlotPop(); S.showDeckLabel = !S.showDeckLabel; renderBand(); }
     else if (a === 'cancelmove') { S.moveFromSlot = ''; renderBand(); }
     else if (a === 'clearsearch') { S.q = ''; S.f = freshF(); renderAll(); }
     return;
@@ -2595,8 +2604,8 @@ document.addEventListener('click', async e => {
   const mFlt = e.target.closest('[data-mflt]'); if (mFlt) { S.memberFilter = mFlt.dataset.mflt; renderCellarView(); return; }
   const mSubBtn = e.target.closest('[data-msub]'); if (mSubBtn) { S.memSub = mSubBtn.dataset.msub; renderNotesView(); return; }
   const nmFlt = e.target.closest('[data-nmflt]'); if (nmFlt) { S.noteMemberFilter = nmFlt.dataset.nmflt; renderNotesView(); return; }
-  const uBtn = e.target.closest('[data-uview]'); if (uBtn) { S.unitView = uBtn.dataset.uview; S.peekSlot = ''; renderBand(); return; }
-  const rBtn = e.target.closest('[data-rview]'); if (rBtn) { S.rowView = rBtn.dataset.rview; renderBand(); return; }
+  const uBtn = e.target.closest('[data-uview]'); if (uBtn) { closeSlotPop(); S.unitView = uBtn.dataset.uview; S.peekSlot = ''; renderBand(); return; }
+  const rBtn = e.target.closest('[data-rview]'); if (rBtn) { closeSlotPop(); S.rowView = rBtn.dataset.rview; renderBand(); return; }
   const vBtn = e.target.closest('[data-vault]'); if (vBtn) { S.vault = vBtn.dataset.vault; renderCellarView(); return; }
   const sModeBtn = e.target.closest('[data-smode]'); if (sModeBtn) { S.statsMode = sModeBtn.dataset.smode; renderStatsView(); return; }
   const dCat = e.target.closest('[data-dcat]'); if (dCat) { S.dc = dCat.dataset.dcat; renderDictView(); return; }
