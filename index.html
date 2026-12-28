@@ -630,6 +630,7 @@ function copyToClipboard(text) {
 
 function openDrinkRecordModal(wine) {
   const me = getMyMember();
+  let memPhoto = wine.memoryPhoto || '';
   return new Promise(resolve => {
     const dlg = document.createElement('div');
     dlg.className = 'dlg';
@@ -645,12 +646,43 @@ function openDrinkRecordModal(wine) {
         <label class="fl"><span class="lb">🎁 가져온 분</span><input type="text" id="dmBrought" value="${esc(wine.broughtBy || `${me} 셀러`)}" placeholder="예: ${esc(me)} 셀러"></label>
       </div>
       <label class="fl"><span class="lb">👥 함께 마신 사람</span><input type="text" id="dmWith" value="${esc(wine.drunkWith || '')}" placeholder="예: Nicole, 가족 모임"></label>
+      <div class="fl">
+        <span class="lb">📸 모임 · 음식 · 동반자 추억 사진</span>
+        <div class="row gap" style="align-items:center">
+          <div id="dmMemPrev" style="width:54px;height:54px;border-radius:10px;overflow:hidden;background:var(--soft);display:grid;place-items:center;border:1px solid var(--line);flex:none">
+            ${memPhoto ? `<img src="${esc(memPhoto)}" alt="추억 사진" style="width:100%;height:100%;object-fit:cover">` : `<span class="mut" style="font-size:11px">없음</span>`}
+          </div>
+          <button type="button" class="btn sm" id="dmBtnMemImg">${ICON.img}<span>사진 선택</span></button>
+          <button type="button" class="btn sm ghost" id="dmBtnMemDel" ${memPhoto ? '' : 'hidden'}>삭제</button>
+        </div>
+      </div>
       <div class="row gap" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap">
         <button type="button" class="btn ghost sm" data-dm-no>취소</button>
         <button type="button" class="btn sm" data-dm-save>기록만 저장</button>
         <button type="button" class="btn pri sm" data-dm-sat>저장 후 SAT 노트</button>
       </div>
     </div>`;
+    const updateDmMem = () => {
+      dlg.querySelector('#dmMemPrev').innerHTML = memPhoto
+        ? `<img src="${esc(memPhoto)}" alt="추억 사진" style="width:100%;height:100%;object-fit:cover">`
+        : `<span class="mut" style="font-size:11px">없음</span>`;
+      dlg.querySelector('#dmBtnMemDel').hidden = !memPhoto;
+    };
+    dlg.querySelector('#dmBtnMemImg').onclick = () => {
+      const inp = $('#inNoteImg');
+      inp.value = '';
+      inp.onchange = async () => {
+        const f = inp.files?.[0];
+        if (!f) return;
+        try {
+          const resized = await resizeImage(f, 900, 0.8);
+          memPhoto = resized.dataUrl;
+          updateDmMem();
+        } catch { toast('추억 사진을 불러오지 못했습니다.'); }
+      };
+      inp.click();
+    };
+    dlg.querySelector('#dmBtnMemDel').onclick = () => { memPhoto = ''; updateDmMem(); };
     const collect = (goSat) => {
       const val = {
         goSat,
@@ -658,7 +690,8 @@ function openDrinkRecordModal(wine) {
         drunkPlace: dlg.querySelector('#dmPlace').value.trim(),
         drunkOccasion: dlg.querySelector('#dmOcc').value.trim(),
         broughtBy: dlg.querySelector('#dmBrought').value.trim(),
-        drunkWith: dlg.querySelector('#dmWith').value.trim()
+        drunkWith: dlg.querySelector('#dmWith').value.trim(),
+        memoryPhoto: memPhoto
       };
       dlg.remove();
       resolve(val);
@@ -808,7 +841,7 @@ const SAT = [
     { k: 'sweet', t: '당도', o: ['드라이', '오프드라이', '미디엄드라이', '미디엄스위트', '스위트', '루셔스'] },
     { k: 'acid', t: '산도', o: ['낮음', '중-', '중', '중+', '높음'] },
     { k: 'tannin', t: '탄닌 양 (Level)', o: ['낮음', '중-', '중', '중+', '높음'], tan: true },
-    { k: 'tanninNature', t: '탄닌 질감 (Nature · L4)', o: ['실키/벨벳', '곱게 정제됨', '분필/파우더', '거칢/그립감', '덜 익음/그린'] },
+    { k: 'tanninNature', t: '탄닌 질감 (Nature · L4)', o: ['실키/벨벳', '곱게 정제됨', '분필/파우더', '거칢/그립감', '덜 익음/그린'], tan: true },
     { k: 'alc', t: '알코올', o: ['낮음', '중간', '높음'] },
     { k: 'body', t: '바디', o: ['라이트', '중-', '중', '중+', '풀'] },
     { k: 'mousse', t: '무스', o: ['섬세함', '크리미', '거침'], spark: true },
@@ -1984,7 +2017,8 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     if (form.vault === 'drunk' && $('#fDrunkDate', sh) && !$('#fDrunkDate', sh).value) {
       $('#fDrunkDate', sh).value = today();
     }
-    $('#drunkInfoArea', sh).hidden = form.vault !== 'drunk' && !form.drunkDate;
+    const keepDrunkVisible = form.vault === 'drunk' || (isEdit && Boolean(wine?.drunkDate));
+    $('#drunkInfoArea', sh).hidden = !keepDrunkVisible;
   });
 
   const refreshPickedSlotsUi = () => {
@@ -2166,7 +2200,14 @@ function openWineDetail(wineId) {
   $$('[data-djump]', sh).forEach(b => b.onclick = () => { close(); jumpToSlot(b.dataset.djump); });
   $$('[data-dnid]', sh).forEach(b => b.onclick = () => { const n = S.notes.find(x => x.id === b.dataset.dnid); if (n) { close(); openNoteForm({ note: n }); } });
   $('#qMinus', sh).onclick = async () => { const nextQty = Math.max(0, (+w.qty || 0) - 1); await saveDoc('wines', { ...w, qty: nextQty, slots: (w.slots || []).slice(0, nextQty), vault: nextQty === 0 ? 'drunk' : 'cellar', updatedAt: Date.now() }); $('#qVal', sh).textContent = `${nextQty}병`; };
-  $('#qPlus', sh).onclick = async () => { const nextQty = (+w.qty || 0) + 1; await saveDoc('wines', { ...w, qty: nextQty, vault: 'cellar', updatedAt: Date.now() }); $('#qVal', sh).textContent = `${nextQty}병`; };
+  $('#qPlus', sh).onclick = async () => {
+    const nextQty = (+w.qty || 0) + 1;
+    await saveDoc('wines', { ...w, qty: nextQty, vault: 'cellar', updatedAt: Date.now() });
+    $('#qVal', sh).textContent = `${nextQty}병`;
+    if ((w.slots || []).length < nextQty) {
+      toast(`보유 ${nextQty}병 (현재 지정 칸 ${(w.slots || []).length}개) · '수정·메모'에서 추가 칸을 지정해 주세요.`, 3500);
+    }
+  };
   $('#btnDrinkOne', sh).onclick = async () => {
     const rec = await openDrinkRecordModal(w);
     if (!rec) return;
@@ -2183,6 +2224,7 @@ function openWineDetail(wineId) {
       drunkOccasion: rec.drunkOccasion,
       broughtBy: rec.broughtBy,
       drunkWith: rec.drunkWith,
+      memoryPhoto: rec.memoryPhoto || w.memoryPhoto || '',
       updatedAt: Date.now()
     };
     await saveDoc('wines', updatedWine);
@@ -2210,17 +2252,30 @@ function openNoteForm({ wine = null, note = null } = {}) {
     <div class="fl"><span class="lb">시음 작성자</span><div class="pills" id="nAuthors">${members.map(m => `<button type="button" class="pill" data-nau="${esc(m)}" aria-pressed="${(n.author || me) === m}">👤 ${esc(m)}</button>`).join('')}</div></div>
     <div class="fl"><span class="lb">타입</span><div class="pills" id="nTypes">${TKEYS.map(k => `<button type="button" class="pill" data-nt="${k}" aria-pressed="${(n.type || 'red') === k}">${esc(TYPES[k].k)}</button>`).join('')}</div></div>
     ${SAT.map(sec => `<fieldset class="fs"><h3>${esc(sec.sec)}</h3>${sec.items.map(it => {
-      if (it.text) return `<label class="fl"><span class="lb">${esc(it.t)}</span><input type="text" data-sat="${it.k}" value="${esc(n[it.k] || '')}" placeholder="${esc(it.ph || '')}"></label>`;
-      if (it.aroma) { const picked = new Set(n[it.k] || []); return `<div class="fl"><span class="lb">${esc(it.t)}</span><div class="chips" data-aroma="${it.k}">${AROMA.map(a => `<button type="button" class="chip ${picked.has(a) ? 'on' : ''}" data-aval="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>`; }
+      const condAttr = it.tan ? 'data-sat-cond="tan"' : (it.spark ? 'data-sat-cond="spark"' : '');
+      if (it.text) return `<label class="fl" ${condAttr}><span class="lb">${esc(it.t)}</span><input type="text" data-sat="${it.k}" value="${esc(n[it.k] || '')}" placeholder="${esc(it.ph || '')}"></label>`;
+      if (it.aroma) { const picked = new Set(n[it.k] || []); return `<div class="fl" ${condAttr}><span class="lb">${esc(it.t)}</span><div class="chips" data-aroma="${it.k}">${AROMA.map(a => `<button type="button" class="chip ${picked.has(a) ? 'on' : ''}" data-aval="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>`; }
       const opts = it.k === 'color' ? colorSet(n.type || 'red') : (it.o || []);
-      return `<div class="fl"><span class="lb">${esc(it.t)}</span><div class="pills" data-satp="${it.k}">${opts.map(o => `<button type="button" class="pill" data-oval="${esc(o)}" aria-pressed="${n[it.k] === o}">${esc(o)}</button>`).join('')}</div></div>`;
+      return `<div class="fl" ${condAttr}><span class="lb">${esc(it.t)}</span><div class="pills" data-satp="${it.k}">${opts.map(o => `<button type="button" class="pill" data-oval="${esc(o)}" aria-pressed="${n[it.k] === o}">${esc(o)}</button>`).join('')}</div></div>`;
     }).join('')}</fieldset>`).join('')}
-    <fieldset class="fs"><h3>종합 점수 & 자유 메모</h3>
-      <div class="score-row"><output id="nScoreOut">${n.score ?? 88}</output><span class="mut">/ 100점 (<span id="nGradeOut">${esc(grade(n.score ?? 88))}</span>)</span></div>
+    <fieldset class="fs">
+      <h3>종합 점수 & 자유 메모</h3>
+      <div class="score-row">
+        <output id="nScoreOut">${n.score ?? 88}</output>
+        <span class="mut">/ 100점 (<span id="nGradeOut">${esc(grade(n.score ?? 88))}</span>)</span>
+      </div>
       <input type="range" id="nScore" min="70" max="100" value="${n.score ?? 88}">
-      <label class="fl" style="margin-top:8px"><span class="lb">시음 메모 · 페어링 후기</span><textarea rows="3" id="nMemo">${esc(n.memo || '')}</textarea></label>
+      <label class="fl" style="margin-top:8px"><span class="lb">시음 메모 · 페어링 후기</span><textarea rows="3" id="nMemo" placeholder="여운, 음식과의 조화, 재구매 의사 등">${esc(n.memo || '')}</textarea></label>
     </fieldset>
   `, `${note ? `<button type="button" class="btn danger" id="btnDelNote">삭제</button>` : ''}<button type="button" class="btn pri" id="btnSaveNote">SAT 노트 저장</button>`);
+
+  const syncSatTypeRows = () => {
+    const showTan = n.type === 'red' || n.type === 'orange';
+    const showSpark = n.type === 'sparkling';
+    $$('[data-sat-cond="tan"]', sh).forEach(el => { el.hidden = !showTan; });
+    $$('[data-sat-cond="spark"]', sh).forEach(el => { el.hidden = !showSpark; });
+  };
+  syncSatTypeRows();
 
   const bindColorPills = () => {
     const colorBox = $('[data-satp="color"]', sh); if (!colorBox) return;
@@ -2235,6 +2290,7 @@ function openNoteForm({ wine = null, note = null } = {}) {
       colorBox.innerHTML = nextColors.map(o => `<button type="button" class="pill" data-oval="${esc(o)}" aria-pressed="${n.color === o}">${esc(o)}</button>`).join('');
       bindColorPills();
     }
+    syncSatTypeRows();
   });
   $$('#nAuthors .pill', sh).forEach(b => b.onclick = () => { n.author = b.dataset.nau; $$('#nAuthors .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-satp]', sh).forEach(box => {
