@@ -614,7 +614,7 @@ async function callGemini(payload) {
   if (!isCanvasEnv && !key) throw new Error('NO_API_KEY');
   const url = isCanvasEnv
     ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent'
-    : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+    : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
@@ -943,12 +943,29 @@ function renderAll() {
   else renderDictView();
 }
 
+let ignoringPopstate = false;
 function openSheet(title, bodyHtml, footHtml = '') {
   const sh = document.createElement('section'); sh.className = 'sheet';
   sh.innerHTML = `<div class="sh-h"><button type="button" class="ib" data-close>${ICON.back}</button><h2>${esc(title)}</h2></div><div class="sh-b"><div class="in">${bodyHtml}</div></div>${footHtml ? `<div class="sh-f">${footHtml}</div>` : ''}`;
-  const close = () => { sh.classList.remove('in'); setTimeout(() => { sh.remove(); if (!$('#layers .sheet')) document.body.classList.remove('locked'); }, 180); };
+  let closed = false;
+  const closeDom = () => {
+    if (closed) return; closed = true;
+    sh.classList.remove('in');
+    setTimeout(() => { sh.remove(); if (!$('#layers .sheet')) document.body.classList.remove('locked'); }, 180);
+  };
+  const close = () => {
+    if (closed) return;
+    closeDom();
+    if (history.state && history.state.mcSheet) {
+      ignoringPopstate = true;
+      try { history.back(); } catch {}
+      setTimeout(() => { ignoringPopstate = false; }, 80);
+    }
+  };
+  sh._closeDom = closeDom;
   sh.querySelector('[data-close]').onclick = close;
   $('#layers').appendChild(sh); document.body.classList.add('locked');
+  try { history.pushState({ mcSheet: true, tab: S.tab }, ''); } catch {}
   requestAnimationFrame(() => sh.classList.add('in'));
   return { sh, close };
 }
@@ -1419,11 +1436,11 @@ document.addEventListener('click', async e => {
   const actEl = e.target.closest('[data-act]');
   if (actEl) {
     const a = actEl.dataset.act;
-    if (a === 'tab') { S.tab = actEl.dataset.tab; renderAll(); }
-    else if (a === 'gohome') { S.tab = 'home'; renderAll(); }
-    else if (a === 'gomemory') { S.tab = 'notes'; S.memSub = 'drunk'; renderAll(); }
-    else if (a === 'gocellardeck') { S.tab = 'cellar'; S.vault = 'cellar'; renderAll(); }
-    else if (a === 'gowish') { S.tab = 'cellar'; S.vault = 'wish'; renderAll(); }
+    if (a === 'tab') { if (S.tab !== actEl.dataset.tab) { S.tab = actEl.dataset.tab; try { history.pushState({ mcTab: S.tab }, ''); } catch {} renderAll(); } }
+    else if (a === 'gohome') { S.tab = 'home'; try { history.pushState({ mcTab: 'home' }, ''); } catch {} renderAll(); }
+    else if (a === 'gomemory') { S.tab = 'notes'; S.memSub = 'drunk'; try { history.pushState({ mcTab: 'notes' }, ''); } catch {} renderAll(); }
+    else if (a === 'gocellardeck') { S.tab = 'cellar'; S.vault = 'cellar'; try { history.pushState({ mcTab: 'cellar' }, ''); } catch {} renderAll(); }
+    else if (a === 'gowish') { S.tab = 'cellar'; S.vault = 'wish'; try { history.pushState({ mcTab: 'cellar' }, ''); } catch {} renderAll(); }
     else if (a === 'scan') openWineForm();
     else if (a === 'settings') openSettingsSheet();
     else if (a === 'newnote') openNoteForm();
@@ -1449,6 +1466,21 @@ document.addEventListener('click', async e => {
   }
   const openEl = e.target.closest('[data-open]'); if (openEl) { openWineDetail(openEl.dataset.open); return; }
   const openNote = e.target.closest('[data-opennote]'); if (openNote) { const n = S.notes.find(x=>x.id===openNote.dataset.opennote); if (n) openNoteForm({ note: n }); }
+});
+
+window.addEventListener('popstate', () => {
+  if (ignoringPopstate) return;
+  const sheets = $$('#layers .sheet');
+  if (sheets.length) {
+    const top = sheets[sheets.length - 1];
+    if (typeof top._closeDom === 'function') top._closeDom();
+    else top.remove();
+    return;
+  }
+  if (S.tab !== 'home') {
+    S.tab = 'home';
+    renderAll();
+  }
 });
 
 window.addEventListener('scroll', hideSlotPopover, { passive: true });
