@@ -82,7 +82,7 @@ svg { width: 21px; height: 21px; flex: none; }
 .hero-seg button[aria-selected="true"] { background: var(--wine); border-color: var(--wine); color: var(--wink); }
 .hero-seg button[aria-selected="true"] small { color: var(--brass); opacity: 1; }
 
-/* 홈 화면 (코멘트 제거 심플 버전) */
+/* 홈 화면 */
 .home-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
 .home-hero-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; min-height: 118px; padding: 18px; border-radius: 20px; text-align: left; border: 2px solid var(--wine); background: var(--wine); color: var(--wink); box-shadow: 0 8px 22px color-mix(in srgb, var(--wine) 30%, transparent); }
 .home-hero-btn.mem { background: linear-gradient(145deg, #3b1320 0%, #240b13 100%); border-color: var(--brass); color: #fff7fa; }
@@ -149,8 +149,6 @@ svg { width: 21px; height: 21px; flex: none; }
 .slot-btn.picked { border: 2px solid var(--brass); background: rgba(224,178,87,.28); color: var(--brass); }
 .slot-btn.taken-other { opacity: .3; cursor: not-allowed; }
 .slot-btn.move-src { box-shadow: 0 0 0 2px #fff, 0 0 12px 2px var(--brass); }
-.slot-btn.match-hit { box-shadow: 0 0 0 2px #171415, 0 0 0 4px #4ee6a8 !important; transform: scale(1.08); }
-.slot-btn.match-dim { opacity: .25; }
 .pyr-bin { margin-top: 7px; padding: 8px 6px 5px; border-radius: 9px; background: rgba(255,255,255,.04); }
 .pyr-stack { display: flex; flex-direction: column; gap: 5px; }
 .pyr-row-wrap { display: flex; align-items: center; gap: 6px; }
@@ -193,8 +191,6 @@ svg { width: 21px; height: 21px; flex: none; }
 .btn.full { width: 100%; }
 .ib { display: inline-grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 10px; background: transparent; }
 .tool { display: flex; gap: 8px; padding: 10px 0 8px; }
-.search { flex: 1; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
-.search input { flex: 1; border: 0; background: none; font-size: 0.96rem; outline: none; height: 100%; }
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--soft); margin: 2px 0 10px; }
 .sg { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: none; font-size: 0.86rem; color: var(--mut); font-weight: 600; }
 .sg[aria-selected="true"] { background: var(--card); color: var(--ink); }
@@ -219,7 +215,21 @@ svg { width: 21px; height: 21px; flex: none; }
 .vv { display: flex; flex-direction: column; align-items: center; min-width: 46px; }
 .vv b { font-size: 1.12rem; }
 .vv small { font-size: 0.74rem; color: var(--mut); }
-.mem-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--winebg); color: var(--wine); }
+
+/* 설정 폴딩 (details) */
+details.fold {
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  margin: 10px 0; overflow: hidden;
+}
+details.fold summary {
+  list-style: none; padding: 12px 14px; font-weight: 700; font-size: 0.94rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  user-select: none;
+}
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary::after { content: '▾'; color: var(--mut); transition: transform .2s; }
+details.fold[open] summary::after { transform: rotate(180deg); }
+details.fold .fold-b { padding: 4px 14px 14px; border-top: 1px solid var(--line); }
 
 /* 하단 탭바 */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -258,7 +268,6 @@ svg { width: 21px; height: 21px; flex: none; }
 .lslot-img { width: 100%; aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; background: var(--card); display: grid; place-items: center; color: var(--mut); font-size: 12px; }
 .lslot-img img { width: 100%; height: 100%; object-fit: cover; }
 .lslot-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--wine); color: var(--wink); }
-.lslot-badge.sub { background: var(--mut); color: #fff; }
 .lslot-del { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; }
 .ais { margin: 10px 0; padding: 11px 13px; border-radius: 12px; background: var(--winebg); font-size: 0.9rem; }
 .spin { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--wine); border-right-color: transparent; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
@@ -273,10 +282,6 @@ svg { width: 21px; height: 21px; flex: none; }
 .kpi { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .kpi span { display: block; font-size: 0.8rem; color: var(--mut); }
 .kpi b { display: block; font-size: 1.32rem; margin-top: 2px; }
-.bars { display: grid; gap: 8px; }
-.br { display: grid; grid-template-columns: 7em 1fr auto; gap: 10px; align-items: center; font-size: 0.86rem; }
-.bt { height: 12px; background: var(--soft); border-radius: 4px; overflow: hidden; }
-.bf { display: block; height: 100%; background: var(--wine); border-radius: 4px; }
 .dt { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .dlg { position: fixed; inset: 0; z-index: 70; background: rgba(10,2,5,.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
 .dlgbox { width: 100%; max-width: 390px; background: var(--bg); border-radius: 18px; padding: 20px; }
@@ -304,9 +309,9 @@ svg { width: 21px; height: 21px; flex: none; }
 <div id="toast" role="status" aria-live="polite"></div>
 
 <input type="file" id="inFrontCam" accept="image/*" capture="environment" hidden>
-<input type="file" id="inFrontGal" accept="image/*" hidden>
+<input type="file" id="inFrontGal" accept="image/jpeg,image/png,image/webp,image/heic,image/*" hidden>
 <input type="file" id="inBackCam" accept="image/*" capture="environment" hidden>
-<input type="file" id="inBackGal" accept="image/*" hidden>
+<input type="file" id="inBackGal" accept="image/jpeg,image/png,image/webp,image/heic,image/*" hidden>
 <input type="file" id="inRefFile" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,image/*" hidden>
 <input type="file" id="inJson" accept=".json,application/json" hidden>
 
@@ -358,7 +363,6 @@ const ICON = {
   back: ic('<path d="M15 5l-7 7 7 7"/>'),
   cam: ic('<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/>'),
   img: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'),
-  search: ic('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
   spark: ic('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>'),
   pin: ic('<path d="M12 21s-6-5.5-6-10a6 6 0 1 1 12 0c0 4.5-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/>')
 };
@@ -391,17 +395,33 @@ const LOCAL_DATA_KEY = 'wine_cellar_local_data';
 const AI_TIPS_CACHE_KEY = 'mc202_ai_tips_cache';
 const isCanvasEnv = typeof __firebase_config !== 'undefined' && !!__firebase_config;
 function loadPwaCfg() {
-  const base = { geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01', memberName: 'Jason', fontScale: 'md' };
+  const base = {
+    geminiApiKey: '', firebaseConfig: null, cellarCode: 'home-cellar-01',
+    memberName: 'Jason', fontScale: 'md',
+    cellarDefaultView: 'ALL',
+    diaryDefaultView: 'ME',
+    satDefaultView: 'ME'
+  };
   try { return { ...base, ...(JSON.parse(localStorage.getItem(PWA_CFG_KEY) || '{}')) }; } catch { return base; }
 }
 function savePwaCfg(cfg) { try { localStorage.setItem(PWA_CFG_KEY, JSON.stringify(cfg)); } catch {} }
 function getMyMember() { return (loadPwaCfg().memberName || 'Jason').trim() || 'Jason'; }
+function resolveDefaultFilter(val) {
+  if (!val || val === 'ALL') return 'ALL';
+  if (val === 'ME') return getMyMember();
+  return val;
+}
 
+const _initCfg = loadPwaCfg();
 const S = {
   wines: [], notes: [], set: { theme: 'system', unitNames: { L: '좌측 셀러', R: '우측 셀러' }, members: ['Jason', 'Nicole'], taste: '' },
   syncMode: 'local', syncState: '🟡 로컬 저장 모드',
   tab: 'home', vault: 'cellar', memSub: 'drunk', statsMode: 'cellar', unitView: 'L', rowView: 'FB',
-  showDeckLabel: true, peekSlot: '', moveFromSlot: '', q: '', nq: '', dq: ''
+  showDeckLabel: true, peekSlot: '', moveFromSlot: '',
+  cellarFilter: resolveDefaultFilter(_initCfg.cellarDefaultView),
+  diaryFilter: resolveDefaultFilter(_initCfg.diaryDefaultView),
+  satFilter: resolveDefaultFilter(_initCfg.satDefaultView),
+  q: '', nq: '', dq: ''
 };
 
 function isDarkModeNow() {
@@ -594,7 +614,7 @@ function getAllMembers() {
   return [...new Set([...base, me, ...S.wines.map(w => w.owner).filter(Boolean)])];
 }
 
-/* 이미지 리사이즈 (앞 라벨 보관용 + 썸네일 크롭) */
+/* 이미지 리사이즈 */
 function resizeImage(file, maxDim = 800, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -854,53 +874,79 @@ function renderBand() {
       <div class="unit-seg">
         <button type="button" aria-selected="${S.unitView === 'L'}" data-uview="L">🗄️ ${esc(unitNameOf('L'))}</button>
         <button type="button" aria-selected="${S.unitView === 'R'}" data-uview="R">🗄️ ${esc(unitNameOf('R'))}</button>
-        <button type="button" aria-selected="${S.unitView === 'BOTH'}" data-uview="BOTH">↔ 2대 함께</button>
+        <button type="button" aria-selected="${S.unitView === 'BOTH'}" data-uview="BOTH">양쪽 비교</button>
       </div>
       <div class="row-seg">
-        <button type="button" aria-selected="${S.rowView === 'FB'}" data-rview="FB">앞·뒷줄</button>
-        <button type="button" aria-selected="${S.rowView === 'F'}" data-rview="F">앞줄만</button>
-        <button type="button" aria-selected="${S.rowView === 'B'}" data-rview="B">뒷줄만</button>
-        <button type="button" aria-selected="${S.showDeckLabel}" data-act="togglelbl">🏷️ ${S.showDeckLabel ? 'ON' : 'OFF'}</button>
+        <button type="button" aria-selected="${S.rowView === 'FB'}" data-rview="FB">앞·뒷열 전체</button>
+        <button type="button" aria-selected="${S.rowView === 'F'}" data-rview="F">앞열만</button>
+        <button type="button" aria-selected="${S.rowView === 'B'}" data-rview="B">뒷열만</button>
+        <button type="button" data-act="togglelbl">${S.showDeckLabel ? '🖼️ 라벨 ON' : '⭕ 도트'}</button>
       </div>
+      ${S.moveFromSlot ? `<div class="ais" style="margin:6px 0;background:rgba(224,178,87,.2);color:#fff;display:flex;justify-content:space-between;align-items:center"><span>⇄ <b>${esc(formatSlot(S.moveFromSlot))}</b> 이동할 칸을 선택하세요</span><button type="button" class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="cancelmove">취소</button></div>` : ''}
       <div class="cab-grid ${S.unitView === 'BOTH' ? 'both' : ''}">
-        ${S.unitView === 'BOTH' ? `<div><div class="cab-title">${esc(unitNameOf('L'))}</div>${renderCabinetUnit('L', slotMap)}</div><div><div class="cab-title">${esc(unitNameOf('R'))}</div>${renderCabinetUnit('R', slotMap)}</div>` : renderCabinetUnit(S.unitView, slotMap)}
+        ${S.unitView === 'BOTH'
+          ? `<div><div class="cab-title">${esc(unitNameOf('L'))}</div>${renderCabinetUnit('L', slotMap)}</div><div><div class="cab-title">${esc(unitNameOf('R'))}</div>${renderCabinetUnit('R', slotMap)}</div>`
+          : renderCabinetUnit(S.unitView === 'R' ? 'R' : 'L', slotMap)}
       </div>
-      ${S.moveFromSlot ? `<div class="ais" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span>⇄ 이동 중: <b>${esc(formatSlot(S.moveFromSlot))}</b> → 옮길 칸을 탭하세요</span><button type="button" class="btn sm ghost" data-act="cancelmove">취소</button></div>` : ''}
-      <div class="lg-row"><span><i class="b-mini" style="--c:#8b1c3a"></i>레드</span><span><i class="b-mini" style="--c:#e2c766"></i>화이트</span><span>와인 칸 탭 → 정보 / 이동</span></div>
+      <div class="lg-row">
+        <span><i class="b-mini" style="--c:#8b1c3a"></i>레드</span>
+        <span><i class="b-mini" style="--c:#e2c766"></i>화이트</span>
+        <span><i class="b-mini" style="--c:#efe2a8"></i>스파클링</span>
+        <span><i class="ring"></i>보관 중</span>
+      </div>
     ` : ''}
   </div>`;
 }
 
 function renderHomeView() {
-  const cellarB = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0)).reduce((s, w) => s + (+w.qty || 0), 0);
-  const wishC = S.wines.filter(w => w.vault === 'wish').length;
-  const recentList = [...S.wines].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 3);
+  const cCellar = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0)).reduce((s, w) => s + (+w.qty || 0), 0);
+  const cDrunk = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0))).length;
+  const cWish = S.wines.filter(w => w.vault === 'wish').length;
+  const recent = [...S.wines].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 3);
   $('#view').innerHTML = `
     <div class="home-hero-grid">
-      <button type="button" class="home-hero-btn" data-act="scan"><span class="hh-ic">📷</span><div class="hh-t">새 와인 등록</div></button>
-      <button type="button" class="home-hero-btn mem" data-act="gomemory"><span class="hh-ic">🥂</span><div class="hh-t">와인 아카이브</div></button>
+      <button type="button" class="home-hero-btn" data-act="scan"><span class="hh-ic">📷</span><span class="hh-t">와인 등록</span></button>
+      <button type="button" class="home-hero-btn mem" data-act="gomemory"><span class="hh-ic">🥂</span><span class="hh-t">와인 일기</span></button>
     </div>
     <div class="home-sub-grid">
-      <button type="button" class="home-sub-btn" data-act="gocellardeck"><b>🗄️ 내 와인 셀러</b><small>보유 ${cellarB} / 202병</small></button>
-      <button type="button" class="home-sub-btn" data-act="gowish"><b>⭐ 위시리스트</b><small>사고 싶은 와인 ${wishC}종</small></button>
-      <button type="button" class="home-sub-btn" data-act="tab" data-tab="stats"><b>📊 셀러 · 시음 통계</b></button>
-      <button type="button" class="home-sub-btn" data-act="tab" data-tab="dict"><b>📖 W 아카데미</b><small>WSET 용어 & WineBook</small></button>
+      <button type="button" class="home-sub-btn" data-act="gocellardeck"><b>🗄️ 나의 셀러</b><small>보유 ${cCellar}병 · 202칸</small></button>
+      <button type="button" class="home-sub-btn" data-act="gowish"><b>⭐ 위시리스트</b><small>${cWish}종 보관</small></button>
+      <button type="button" class="home-sub-btn" data-act="tab" data-tab="notes"><b>📝 아카이브</b><small>일기 ${cDrunk} · 노트 ${S.notes.length}</small></button>
+      <button type="button" class="home-sub-btn" data-act="tab" data-tab="dict"><b>🎓 W 아카데미</b><small>핵심 용어 & D1</small></button>
     </div>
-    ${recentList.length ? `<div id="recentRotBox" class="rot-box">${renderRecentCardHtml(recentList)}</div>` : ''}
+    <div id="recentRotBox" class="rot-box">${renderRecentCardHtml(recent)}</div>
     <div id="tipRotBox" class="rot-box">${renderTipCardHtml()}</div>`;
-  startRecentRotator(); startTipRotator();
+  startRecentRotator();
+  startTipRotator();
   fetchDailyAiTips(false);
 }
 
+function renderMemberFilterChips(currentVal) {
+  const members = getAllMembers();
+  const mf = currentVal || 'ALL';
+  return `<div class="chips" style="margin:2px 0 10px">
+    <button type="button" class="chip ${mf === 'ALL' ? 'on' : ''}" data-mfilter="ALL">All</button>
+    ${members.map(m => `<button type="button" class="chip ${mf === m ? 'on' : ''}" data-mfilter="${esc(m)}">${esc(m)}</button>`).join('')}
+  </div>`;
+}
 function renderCellarView() {
+  const mf = S.cellarFilter || 'ALL';
+  const q = (S.q || '').trim().toLowerCase();
   const cCellar = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0)).reduce((s, w) => s + (+w.qty || 0), 0);
   const cDrunk = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0))).length;
   const cWish = S.wines.filter(w => w.vault === 'wish').length;
   const list = S.wines.filter(w => {
     const v = w.vault || 'cellar';
-    if (S.vault === 'cellar') return v === 'cellar' && (+w.qty > 0);
-    if (S.vault === 'drunk') return v === 'drunk' || (v === 'cellar' && !(+w.qty > 0));
-    return v === 'wish';
+    const inVault = S.vault === 'cellar' ? (v === 'cellar' && (+w.qty > 0))
+      : S.vault === 'drunk' ? (v === 'drunk' || (v === 'cellar' && !(+w.qty > 0)))
+      : (v === 'wish');
+    if (!inVault) return false;
+    if (mf !== 'ALL' && (w.owner || 'Jason') !== mf) return false;
+    if (q) {
+      const hay = `${w.name||''} ${w.producer||''} ${w.country||''} ${w.region||''} ${w.grapes||''} ${w.vintage||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
   });
   $('#view').innerHTML = `
     <div class="hero-seg col3">
@@ -908,25 +954,76 @@ function renderCellarView() {
       <button type="button" aria-selected="${S.vault === 'drunk'}" data-vault="drunk"><span>🥂 와인 일기</span><small>${cDrunk}종</small></button>
       <button type="button" aria-selected="${S.vault === 'wish'}" data-vault="wish"><span>⭐ 위시리스트</span><small>${cWish}종</small></button>
     </div>
-    <div class="list">
-      ${list.length ? list.map(w => `<div class="cw"><button type="button" class="card" data-open="${esc(w.id)}"><div class="thumb">${w.photo ? `<img src="${esc(w.photo)}" alt="">` : `<div class="b" style="--c:${TYPES[w.type]?.c||'#8b1c3a'}"></div>`}</div><div class="cb"><div class="prod">${esc(w.producer||'')}</div><div class="nm">${esc(w.name)} <span class="vin">${esc(w.vintage||'NV')}</span></div><div class="tags">${(w.slots||[]).slice(0,1).map(s=>`<span class="loc-jump">${esc(formatSlot(s))}</span>`).join('')}</div></div><div class="vv"><b>${w.vivino?Number(w.vivino).toFixed(1):'—'}</b><small>${won(w.paidPrice??w.marketPrice)}</small></div></button></div>`).join('') : `<div class="empty">표시할 와인이 없습니다.</div>`}
+    <div class="row gap" style="margin:2px 0 8px">
+      <input type="search" id="cellarSearch" value="${esc(S.q || '')}" placeholder="🔍 와인명·생산자·국가·품종 검색" style="flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:0.9rem">
+      ${S.q ? `<button type="button" class="btn sm ghost" id="btnClearQ">초기화</button>` : ''}
+    </div>
+    ${renderMemberFilterChips(mf)}
+    <div class="list" id="cellarList">
+      ${list.length ? list.map(w => `<div class="cw"><button type="button" class="card" data-open="${esc(w.id)}"><div class="thumb">${w.photo ? `<img src="${esc(w.photo)}" alt="">` : `<div class="b" style="--c:${TYPES[w.type]?.c||'#8b1c3a'}"></div>`}</div><div class="cb"><div class="prod">${esc(w.producer||'')}</div><div class="nm">${esc(w.name)} <span class="vin">${esc(w.vintage||'NV')}</span></div><div class="tags">${w.owner?`<i>👤 ${esc(w.owner)}</i>`:''}${(w.slots||[]).slice(0,1).map(s=>`<span class="loc-jump">${esc(formatSlot(s))}</span>`).join('')}</div></div><div class="vv"><b>${w.vivino?Number(w.vivino).toFixed(1):'—'}</b><small>${won(w.paidPrice??w.marketPrice)}</small></div></button></div>`).join('') : `<div class="empty">표시할 와인이 없습니다.</div>`}
     </div>`;
+  const inp = $('#cellarSearch');
+  if (inp) {
+    inp.oninput = () => {
+      S.q = inp.value;
+      const pos = inp.selectionStart;
+      renderCellarView();
+      const n = $('#cellarSearch'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} }
+    };
+  }
+  const clr = $('#btnClearQ');
+  if (clr) clr.onclick = () => { S.q = ''; renderCellarView(); };
 }
 
 function renderNotesView() {
   const isTasting = S.memSub === 'tasting';
-  const drunkWines = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0)));
+  const mf = (isTasting ? S.satFilter : S.diaryFilter) || 'ALL';
+  const qRaw = isTasting ? (S.nq || '') : (S.dq || '');
+  const q = qRaw.trim().toLowerCase();
+  const drunkAll = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0)));
+  const drunkWines = drunkAll.filter(w => {
+    if (mf !== 'ALL' && (w.lastDrunkBy || w.owner || 'Jason') !== mf) return false;
+    if (q) {
+      const hay = `${w.name||''} ${w.producer||''} ${w.drunkPlace||''} ${w.drunkOccasion||''} ${w.drunkWith||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const noteList = S.notes.filter(n => {
+    if (mf !== 'ALL' && (n.author || 'Jason') !== mf) return false;
+    if (q) {
+      const hay = `${n.wineName||''} ${n.author||''} ${n.memo||''} ${n.noseAroma||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
   $('#view').innerHTML = `
     <div class="hero-seg">
-      <button type="button" aria-selected="${!isTasting}" data-msub="drunk"><span>🥂 와인 일기</span><small>${drunkWines.length}종</small></button>
+      <button type="button" aria-selected="${!isTasting}" data-msub="drunk"><span>🥂 와인 일기</span><small>${drunkAll.length}종</small></button>
       <button type="button" aria-selected="${isTasting}" data-msub="tasting"><span>📝 SAT 노트</span><small>${S.notes.length}편</small></button>
     </div>
+    <div class="row gap" style="margin:2px 0 8px">
+      <input type="search" id="notesSearch" value="${esc(qRaw)}" placeholder="${isTasting ? '🔍 노트·와인명·아로마·메모 검색' : '🔍 와인명·장소·모임·함께한 분 검색'}" style="flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:0.9rem">
+      ${qRaw ? `<button type="button" class="btn sm ghost" id="btnClearNQ">초기화</button>` : ''}
+    </div>
+    ${renderMemberFilterChips(mf)}
     <div class="tool"><button type="button" class="btn pri sm" data-act="${isTasting ? 'newnote' : 'scan'}">${ICON.plus}<span>${isTasting ? '새 SAT 노트' : '와인 일기 등록'}</span></button></div>
     <div class="list">
       ${!isTasting
-        ? (drunkWines.length ? drunkWines.map(w => `<div class="cw"><button type="button" class="card" data-open="${esc(w.id)}"><div class="thumb">${w.photo?`<img src="${esc(w.photo)}" alt="">`:`<div class="b" style="--c:${TYPES[w.type]?.c||'#8b1c3a'}"></div>`}</div><div class="cb"><div class="nm">${esc(w.name)} <span class="vin">${esc(w.vintage||'NV')}</span></div><div class="tags"><i class="v-drunk">일기${w.drunkDate?' · '+esc(w.drunkDate):''}</i>${w.drunkPlace?`<i>📍 ${esc(w.drunkPlace)}</i>`:''}</div></div><div class="vv"><b>${w.vivino?Number(w.vivino).toFixed(1):'—'}</b></div></button></div>`).join('') : `<div class="empty">아직 기록된 와인 일기가 없습니다.</div>`)
-        : (S.notes.length ? S.notes.map(n => `<button type="button" class="card" data-opennote="${esc(n.id)}"><div class="thumb"><div class="b"></div></div><div class="cb"><div class="nm">${esc(n.wineName||'무제 SAT 노트')}</div><div class="meta">${esc(n.memo||'')}</div></div><div class="vv"><b>${n.score??'—'}</b></div></button>`).join('') : `<div class="empty">작성된 SAT 노트가 없습니다.</div>`)}
+        ? (drunkWines.length ? drunkWines.map(w => `<div class="cw"><button type="button" class="card" data-open="${esc(w.id)}"><div class="thumb">${w.photo?`<img src="${esc(w.photo)}" alt="">`:`<div class="b" style="--c:${TYPES[w.type]?.c||'#8b1c3a'}"></div>`}</div><div class="cb"><div class="nm">${esc(w.name)} <span class="vin">${esc(w.vintage||'NV')}</span></div><div class="tags"><i class="v-drunk">일기${w.drunkDate?' · '+esc(w.drunkDate):''}</i>${(w.lastDrunkBy||w.owner)?`<i>👤 ${esc(w.lastDrunkBy||w.owner)}</i>`:''}${w.drunkPlace?`<i>📍 ${esc(w.drunkPlace)}</i>`:''}</div></div><div class="vv"><b>${w.vivino?Number(w.vivino).toFixed(1):'—'}</b></div></button></div>`).join('') : `<div class="empty">아직 기록된 와인 일기가 없습니다.</div>`)
+        : (noteList.length ? noteList.map(n => `<button type="button" class="card" data-opennote="${esc(n.id)}"><div class="thumb"><div class="b"></div></div><div class="cb"><div class="nm">${esc(n.wineName||'무제 SAT 노트')}</div><div class="meta">${esc(n.author||'')} · ${esc(n.memo||'')}</div></div><div class="vv"><b>${n.score??'—'}</b></div></button>`).join('') : `<div class="empty">작성된 SAT 노트가 없습니다.</div>`)}
     </div>`;
+  const inp = $('#notesSearch');
+  if (inp) {
+    inp.oninput = () => {
+      if (isTasting) S.nq = inp.value; else S.dq = inp.value;
+      const pos = inp.selectionStart;
+      renderNotesView();
+      const n = $('#notesSearch'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} }
+    };
+  }
+  const clr = $('#btnClearNQ');
+  if (clr) clr.onclick = () => { if (isTasting) S.nq = ''; else S.dq = ''; renderNotesView(); };
 }
 
 function renderStatsView() {
@@ -935,12 +1032,47 @@ function renderStatsView() {
   const drunkList = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0)));
   const target = isDrunk ? drunkList : cellarList;
   const total = target.reduce((s, w) => s + (isDrunk ? 1 : (+w.qty || 0)), 0), uLbl = isDrunk ? '종' : '병';
+
+  // 타입별 · 국가별 집계 헬퍼
+  const byType = new Map();
+  const byCountry = new Map();
+  for (const w of target) {
+    const wt = isDrunk ? 1 : Math.max(1, +w.qty || 1);
+    const tk = TYPES[w.type] ? w.type : 'red';
+    byType.set(tk, (byType.get(tk) || 0) + wt);
+    const ck = (w.country || '미분류').trim() || '미분류';
+    byCountry.set(ck, (byCountry.get(ck) || 0) + wt);
+  }
+  const typeRows = [...byType.entries()].sort((a, b) => b[1] - a[1]);
+  const countryRows = [...byCountry.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxType = Math.max(1, ...(typeRows.map(r => r[1])));
+  const maxCountry = Math.max(1, ...(countryRows.map(r => r[1])));
+
+  const renderBars = (title, rows, maxVal, colorFn) => `
+    <div style="border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 14px;margin-bottom:12px">
+      <div style="font-size:0.9rem;font-weight:700;margin-bottom:8px">${esc(title)}</div>
+      ${rows.length ? rows.map(([k, v]) => {
+        const pct = Math.round((v / maxVal) * 100);
+        const info = colorFn(k);
+        return `<div style="margin-bottom:8px">
+          <div class="row between" style="font-size:0.84rem;margin-bottom:3px">
+            <span>${esc(info.label)}</span><b>${v}${uLbl}</b>
+          </div>
+          <div style="height:8px;border-radius:999px;background:var(--soft);overflow:hidden">
+            <div style="width:${pct}%;height:100%;border-radius:999px;background:${info.color}"></div>
+          </div>
+        </div>`;
+      }).join('') : `<div class="hint" style="margin:0">집계할 데이터가 없습니다.</div>`}
+    </div>`;
+
   $('#view').innerHTML = `
     <div class="hero-seg">
       <button type="button" aria-selected="${!isDrunk}" data-smode="cellar"><span>🗄️ 셀러 보유 와인</span><small>${cellarList.reduce((s,w)=>s+(+w.qty||0),0)}병</small></button>
       <button type="button" aria-selected="${isDrunk}" data-smode="drunk"><span>🥂 와인 일기</span><small>${drunkList.length}종</small></button>
     </div>
-    <div class="kpis"><div class="kpi"><span>${isDrunk?'와인 일기':'셀러 보유'}</span><b>${total}${uLbl}</b></div><div class="kpi"><span>SAT 노트</span><b>${S.notes.length}편</b></div></div>`;
+    <div class="kpis"><div class="kpi"><span>${isDrunk?'와인 일기':'셀러 보유'}</span><b>${total}${uLbl}</b></div><div class="kpi"><span>SAT 노트</span><b>${S.notes.length}편</b></div></div>
+    ${renderBars('🍷 타입별 분포', typeRows, maxType, k => ({ label: TYPES[k]?.k || k, color: TYPES[k]?.c || 'var(--wine)' }))}
+    ${renderBars('🌍 국가별 분포 (상위 6개)', countryRows, maxCountry, k => ({ label: k, color: 'var(--wine)' }))}`;
 }
 
 function renderDictView() {
@@ -1108,9 +1240,9 @@ function openNoteForm({ note = null } = {}) {
   }
 }
 
-/* 완전 복구된 새 와인 등록 / 수정 폼 */
+/* 새 와인 등록 / 수정 폼 */
 function openWineForm({ wine = null, presetSlot = '' } = {}) {
-  const isEdit = !!wine, me = getMyMember(), members = getAllMembers();
+  const isEdit = !!wine, me = getMyMember();
   const form = clone(wine) || {
     id: uid('w_'), name: '', producer: '', vintage: '', type: 'red',
     country: '', region: '', grapes: '', abv: '',
@@ -1121,7 +1253,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     pairing: '', serveTemp: '', briefing: '', photo: '', backPhoto: '', thumbPhoto: '', createdAt: Date.now()
   };
   let frontImg = form.photo ? { dataUrl: form.photo, thumbUrl: form.thumbPhoto || '' } : null;
-  let backImg = form.backPhoto ? { dataUrl: form.backPhoto } : null, refFile = null;
+  let backImg = form.backPhoto ? { dataUrl: form.backPhoto } : null;
 
   const { sh, close } = openSheet(isEdit ? '와인 정보 수정' : (presetSlot ? `${formatSlot(presetSlot)}에 등록` : '새 와인 등록'), `
     <fieldset class="fs">
@@ -1155,6 +1287,12 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
 
     <div class="decide-box">
       <h3>2. 보관 위치 및 담당 멤버</h3>
+      <div class="fl" style="margin-bottom:10px">
+        <span class="lb">담당 멤버</span>
+        <div class="pills" id="fOwners">
+          ${getAllMembers().map(m => `<button type="button" class="pill" data-own="${esc(m)}" aria-pressed="${(form.owner || me) === m}">👤 ${esc(m)}</button>`).join('')}
+        </div>
+      </div>
       <div class="vault-pick" id="vPick">
         <button type="button" data-v="cellar" aria-pressed="${(form.vault||'cellar')==='cellar'}">🗄️<span>셀러 보관</span></button>
         <button type="button" data-v="drunk" aria-pressed="${form.vault==='drunk'}">🥂<span>와인 일기</span></button>
@@ -1245,6 +1383,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
   $('#btnBDel', sh).onclick = () => { backImg = null; $('#bPrev', sh).textContent = '뒤 라벨(도수·수입사)'; $('#btnBDel', sh).hidden = true; };
 
   $$('#fTypes .pill', sh).forEach(b => b.onclick = () => { form.type = b.dataset.t; $$('#fTypes .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $$('#fOwners .pill', sh).forEach(b => b.onclick = () => { form.owner = b.dataset.own; $$('#fOwners .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('#vPick button', sh).forEach(b => b.onclick = () => {
     form.vault = b.dataset.v;
     $$('#vPick button', sh).forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -1424,8 +1563,9 @@ function openWineDetail(id) {
   });
   $('#qMinus', sh).onclick = async () => {
     const nq = Math.max(0, (+w.qty || 0) - 1);
-    await saveDoc('wines', { ...w, qty: nq, vault: nq === 0 ? 'drunk' : 'cellar', updatedAt: Date.now() });
-    w.qty = nq; $('#qVal', sh).textContent = `${nq}병`;
+    const nextSlots = nq === 0 ? [] : (w.slots || []);
+    await saveDoc('wines', { ...w, qty: nq, vault: nq === 0 ? 'drunk' : 'cellar', slots: nextSlots, updatedAt: Date.now() });
+    w.qty = nq; w.slots = nextSlots; $('#qVal', sh).textContent = `${nq}병`;
   };
   $('#qPlus', sh).onclick = async () => {
     const nq = (+w.qty || 0) + 1;
@@ -1436,7 +1576,8 @@ function openWineDetail(id) {
   if (btnDrink) {
     btnDrink.onclick = async () => {
       const nq = Math.max(0, (+w.qty || 0) - 1);
-      await saveDoc('wines', { ...w, qty: nq, vault: nq === 0 ? 'drunk' : 'cellar', lastDrunkBy: getMyMember(), drunkDate: today(), updatedAt: Date.now() });
+      const nextSlots = nq === 0 ? [] : (w.slots || []);
+      await saveDoc('wines', { ...w, qty: nq, vault: nq === 0 ? 'drunk' : 'cellar', slots: nextSlots, lastDrunkBy: getMyMember(), drunkDate: today(), updatedAt: Date.now() });
       toast(`🥂 '${w.name}'을(를) 와인 일기에 기록했습니다.`);
       close();
     };
@@ -1463,13 +1604,33 @@ function openWineDetail(id) {
 function openSettingsSheet() {
   const cfg = loadPwaCfg();
   const fbJson = cfg.firebaseConfig ? JSON.stringify(cfg.firebaseConfig, null, 2) : '';
+  const members = getAllMembers();
+  const curCellarDef = resolveDefaultFilter(cfg.cellarDefaultView || 'ALL');
+  const curDiaryDef = resolveDefaultFilter(cfg.diaryDefaultView || 'ME');
+  const curSatDef = resolveDefaultFilter(cfg.satDefaultView || 'ME');
+
+  const renderDefSeg = (id, attr, curVal) => `
+    <div class="seg" id="${id}">
+      <button type="button" class="sg" ${attr}="ALL" aria-selected="${curVal === 'ALL'}">All</button>
+      ${members.map(m => `<button type="button" class="sg" ${attr}="${esc(m)}" aria-selected="${curVal === m}">${esc(m)}</button>`).join('')}
+    </div>`;
+
   const errBanner = window._lastFbError
     ? `<div class="ais" style="background:#fdecec;color:#b42318;margin-bottom:10px"><b>최근 연결 오류:</b> ${esc(window._lastFbError)}</div>`
     : '';
+
   const { sh, close } = openSheet('설정', `
     ${errBanner}
     <label class="fl"><span class="lb">현재 기기 사용자</span><input type="text" id="sMem" value="${esc(getMyMember())}"></label>
-    <label class="fl"><span class="lb">Gemini API Key (AI 분석 & 오늘의 상식용)</span><input type="password" id="sKey" value="${esc(cfg.geminiApiKey || '')}" placeholder="AIza..."></label>
+
+    <fieldset class="fs" style="margin:8px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)">
+      <h3 style="margin:0 0 8px">👀 영역별 기본 보기</h3>
+      <div class="fl"><span class="lb">셀러 기본 보기</span>${renderDefSeg('sCellarDefSeg', 'data-cdv', curCellarDef)}</div>
+      <div class="fl"><span class="lb">와인 일기 기본 보기</span>${renderDefSeg('sDiaryDefSeg', 'data-ddv', curDiaryDef)}</div>
+      <div class="fl" style="margin-bottom:0"><span class="lb">SAT 노트 기본 보기</span>${renderDefSeg('sSatDefSeg', 'data-sdv', curSatDef)}</div>
+      <p class="hint">기기별로 저장되며, 목록 상단 칩(All / Jason / Nicole)으로 언제든 임시 전환할 수 있습니다.</p>
+    </fieldset>
+
     <div class="fl"><span class="lb">화면 테마</span>
       <div class="seg" id="sThemeSeg">
         <button type="button" class="sg" data-th="system" aria-selected="${(S.set.theme||'system')==='system'}">시스템</button>
@@ -1484,16 +1645,31 @@ function openSettingsSheet() {
         <button type="button" class="sg" data-fs="xl" aria-selected="${cfg.fontScale==='xl'}">아주 크게</button>
       </div>
     </div>
-    <fieldset class="fs" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
-      <h3>☁️ Firebase 클라우드 동기화</h3>
-      <label class="fl"><span class="lb">셀러 코드 (가족 공통 ID)</span><input type="text" id="sCode" value="${esc(cfg.cellarCode || 'home-cellar-01')}" placeholder="예: home-cellar-01"></label>
-      <label class="fl"><span class="lb">Firebase Config JSON</span><textarea rows="5" id="sFbCfg" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'>${esc(fbJson)}</textarea></label>
-      <p class="hint">저장 즉시 기존 클라우드 셀러 데이터를 실시간으로 불러옵니다.</p>
-    </fieldset>
-    <div class="row gap"><button type="button" class="btn sm" id="btnExp">📤 백업 내보내기</button><button type="button" class="btn sm" id="btnImp">📥 백업 불러오기</button></div>`, `<button type="button" class="btn pri" id="btnSaveSet">저장 및 동기화</button>`);
+
+    <details class="fold">
+      <summary>🔑 Gemini API Key (AI 분석 & 오늘의 상식)</summary>
+      <div class="fold-b">
+        <label class="fl" style="margin-top:8px"><span class="lb">API Key</span><input type="password" id="sKey" value="${esc(cfg.geminiApiKey || '')}" placeholder="AIza..."></label>
+      </div>
+    </details>
+
+    <details class="fold">
+      <summary>☁️ Firebase 클라우드 동기화</summary>
+      <div class="fold-b">
+        <label class="fl" style="margin-top:8px"><span class="lb">셀러 코드 (가족 공통 ID)</span><input type="text" id="sCode" value="${esc(cfg.cellarCode || 'home-cellar-01')}" placeholder="예: home-cellar-01"></label>
+        <label class="fl"><span class="lb">Firebase Config JSON</span><textarea rows="5" id="sFbCfg" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'>${esc(fbJson)}</textarea></label>
+        <p class="hint">저장 즉시 기존 클라우드 셀러 데이터를 실시간으로 불러옵니다.</p>
+      </div>
+    </details>
+
+    <div class="row gap" style="margin-top:14px"><button type="button" class="btn sm" id="btnExp">📤 백업 내보내기</button><button type="button" class="btn sm" id="btnImp">📥 백업 불러오기</button></div>`, `<button type="button" class="btn pri" id="btnSaveSet">저장 및 동기화</button>`);
 
   let pickedTheme = S.set.theme || 'system';
   let pickedFont = cfg.fontScale || 'md';
+  let pickedCellarDef = curCellarDef;
+  let pickedDiaryDef = curDiaryDef;
+  let pickedSatDef = curSatDef;
+
   $$('#sThemeSeg [data-th]', sh).forEach(b => b.onclick = () => {
     pickedTheme = b.dataset.th;
     S.set.theme = pickedTheme;
@@ -1505,6 +1681,18 @@ function openSettingsSheet() {
     savePwaCfg({ ...loadPwaCfg(), fontScale: pickedFont });
     applyUiPrefs();
     $$('#sFontSeg [data-fs]', sh).forEach(x => x.setAttribute('aria-selected', x === b));
+  });
+  $$('#sCellarDefSeg [data-cdv]', sh).forEach(b => b.onclick = () => {
+    pickedCellarDef = b.dataset.cdv;
+    $$('#sCellarDefSeg [data-cdv]', sh).forEach(x => x.setAttribute('aria-selected', x === b));
+  });
+  $$('#sDiaryDefSeg [data-ddv]', sh).forEach(b => b.onclick = () => {
+    pickedDiaryDef = b.dataset.ddv;
+    $$('#sDiaryDefSeg [data-ddv]', sh).forEach(x => x.setAttribute('aria-selected', x === b));
+  });
+  $$('#sSatDefSeg [data-sdv]', sh).forEach(b => b.onclick = () => {
+    pickedSatDef = b.dataset.sdv;
+    $$('#sSatDefSeg [data-sdv]', sh).forEach(x => x.setAttribute('aria-selected', x === b));
   });
 
   $('#btnSaveSet', sh).onclick = async () => {
@@ -1518,14 +1706,21 @@ function openSettingsSheet() {
     }
     S.set.theme = pickedTheme;
     saveLocal();
+    const newMember = $('#sMem', sh).value.trim() || 'Jason';
     savePwaCfg({
       ...cfg,
-      memberName: $('#sMem', sh).value.trim() || 'Jason',
+      memberName: newMember,
       geminiApiKey: $('#sKey', sh).value.trim(),
       cellarCode: $('#sCode', sh).value.trim() || 'home-cellar-01',
       fontScale: pickedFont,
+      cellarDefaultView: pickedCellarDef,
+      diaryDefaultView: pickedDiaryDef,
+      satDefaultView: pickedSatDef,
       firebaseConfig: parsedFb
     });
+    S.cellarFilter = pickedCellarDef;
+    S.diaryFilter = pickedDiaryDef;
+    S.satFilter = pickedSatDef;
     applyUiPrefs();
     renderAll();
     close();
@@ -1604,6 +1799,13 @@ document.addEventListener('click', async e => {
   const uBtn = e.target.closest('[data-uview]'); if (uBtn) { S.unitView = uBtn.dataset.uview; renderBand(); return; }
   const rBtn = e.target.closest('[data-rview]'); if (rBtn) { S.rowView = rBtn.dataset.rview; renderBand(); return; }
   const vBtn = e.target.closest('[data-vault]'); if (vBtn) { S.vault = vBtn.dataset.vault; renderCellarView(); return; }
+  const mfBtn = e.target.closest('[data-mfilter]');
+  if (mfBtn) {
+    if (S.tab === 'cellar') { S.cellarFilter = mfBtn.dataset.mfilter; renderCellarView(); }
+    else if (S.memSub === 'tasting') { S.satFilter = mfBtn.dataset.mfilter; renderNotesView(); }
+    else { S.diaryFilter = mfBtn.dataset.mfilter; renderNotesView(); }
+    return;
+  }
   const mSub = e.target.closest('[data-msub]'); if (mSub) { S.memSub = mSub.dataset.msub; renderNotesView(); return; }
   const sMode = e.target.closest('[data-smode]'); if (sMode) { S.statsMode = sMode.dataset.smode; renderStatsView(); return; }
   const slotBtn = e.target.closest('.inf-cab [data-slot]');
