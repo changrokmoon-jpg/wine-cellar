@@ -60,14 +60,14 @@ svg { width: 21px; height: 21px; flex: none; }
 /* 상단 밴드 */
 .band { background: linear-gradient(180deg, #2b0710 0%, #1c0d12 42%, #141112 100%); color: var(--bink); padding-bottom: 16px; }
 .bh { position: relative; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: 10px; }
-.bh h1 { margin: 0; padding-right: 54px; font: 700 clamp(1.16rem, 4.8vw, 1.38rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; }
-.bh.has-home h1 { padding-right: 118px; }
+.bh h1 { margin: 0; padding-right: 92px; font: 700 clamp(1.16rem, 4.8vw, 1.38rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; }
+.bh.has-home h1 { padding-right: 156px; }
 .bs { margin: 6px 0 0; color: var(--bmut); font-size: 0.86rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bs b { color: var(--bink); font-weight: 700; }
 .sync-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--bink); }
 .top-acts { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: max(12px, 3.6vw); display: flex; align-items: center; gap: 4px; }
 .top-btn { height: 36px; padding: 0 9px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.08); color: var(--bink); font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-.gear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; }
+.gear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; font-size: 1.05rem; }
 
 .unit-seg, .row-seg { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.09); margin: 6px 0 8px; }
 .unit-seg button, .row-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--bmut); font-size: 0.84rem; font-weight: 600; }
@@ -403,6 +403,20 @@ const S = {
   tab: 'home', vault: 'cellar', memSub: 'drunk', statsMode: 'cellar', unitView: 'L', rowView: 'FB',
   showDeckLabel: true, peekSlot: '', moveFromSlot: '', q: '', nq: '', dq: ''
 };
+
+function isDarkModeNow() {
+  if (S.set.theme === 'dark') return true;
+  if (S.set.theme === 'light') return false;
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function applyUiPrefs() {
+  const root = document.documentElement;
+  if (S.set.theme === 'dark' || S.set.theme === 'light') root.setAttribute('data-theme', S.set.theme);
+  else root.removeAttribute('data-theme');
+  const fs = loadPwaCfg().fontScale || 'md';
+  if (fs === 'lg' || fs === 'xl') root.setAttribute('data-font', fs);
+  else root.removeAttribute('data-font');
+}
 
 let activeTips = [...WINE_TIPS];
 let aiTipsLoading = false;
@@ -825,11 +839,16 @@ function renderCabinetUnit(unitKey, slotMap) {
 function renderBand() {
   const totalB = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0)).reduce((s, w) => s + (+w.qty || 0), 0);
   const slotMap = buildSlotMap();
+  const darkNow = isDarkModeNow();
   $('#band').innerHTML = `<div class="wrap">
     <div class="bh ${S.tab !== 'home' ? 'has-home' : ''}">
       <h1>Maison Cave 202 <small style="font-size:0.62rem;font-weight:600;color:var(--brass);vertical-align:middle">v2.9 · ${esc(getBuildStamp())}</small></h1>
       <p class="bs">${S.tab === 'cellar' ? `<span>보유 <b>${totalB}</b> / 202병</span><span>·</span>` : ''}<span class="sync-pill">👤 ${esc(getMyMember())}</span><span class="sync-pill">${esc(S.syncState)}</span></p>
-      <div class="top-acts">${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠 홈</button>` : ''}<button type="button" class="gear" data-act="settings" aria-label="설정">${ICON.cog}</button></div>
+      <div class="top-acts">
+        ${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠 홈</button>` : ''}
+        <button type="button" class="gear" data-act="toggletheme" aria-label="${darkNow ? '라이트 모드로 전환' : '다크 모드로 전환'}" title="${darkNow ? '라이트 모드' : '다크 모드'}">${darkNow ? '☀️' : '🌙'}</button>
+        <button type="button" class="gear" data-act="settings" aria-label="설정">${ICON.cog}</button>
+      </div>
     </div>
     ${S.tab === 'cellar' && S.vault === 'cellar' ? `
       <div class="unit-seg">
@@ -995,6 +1014,98 @@ function openSlotPicker({ wineId, maxQty, initialSlots, onDone }) {
     $('#pickStat', sh).textContent = `선택됨: ${picked.length} / ${maxQty}칸`; renderGrid(box);
   };
   $('#btnPickOk', sh).onclick = () => { onDone(picked); close(); };
+}
+
+/* WSET Level 4 SAT 테이스팅 노트 폼 */
+function openNoteForm({ note = null } = {}) {
+  const isEdit = !!(note && S.notes.some(x => x.id === note.id));
+  const f = clone(note) || {
+    id: uid('n_'), wineId: '', wineName: '', vintage: '', author: getMyMember(),
+    date: today(), type: 'red', score: 88, memo: '',
+    appClarity: 'Clear', appIntensity: 'Medium', appColor: '',
+    noseCond: 'Clean', noseInt: 'Medium', noseAroma: '',
+    palSweet: 'Dry', palAcid: 'Medium', palTannin: 'Medium', palTanninNature: '',
+    palAlc: 'Medium', palBody: 'Medium', palFlavInt: 'Medium', palFlav: '', palFinish: 'Medium',
+    quality: 'Good', readiness: 'Drink now', ageable: ''
+  };
+  const { sh, close } = openSheet(isEdit ? 'SAT 노트 수정' : '새 SAT 노트', `
+    <fieldset class="fs">
+      <h3>1. 기본 정보</h3>
+      <label class="fl"><span class="lb">와인명 *</span><input type="text" id="nWine" value="${esc(f.wineName || '')}" placeholder="예: Paul Hobbs Cabernet Sauvignon"></label>
+      <div class="g2">
+        <label class="fl"><span class="lb">빈티지</span><input type="text" id="nVin" value="${esc(f.vintage || '')}" placeholder="2020 또는 NV"></label>
+        <label class="fl"><span class="lb">시음 날짜</span><input type="date" id="nDate" value="${esc(f.date || today())}"></label>
+      </div>
+      <div class="g2">
+        <label class="fl"><span class="lb">점수 (100점)</span><input type="number" min="50" max="100" id="nScore" value="${esc(f.score ?? '')}"></label>
+        <label class="fl"><span class="lb">작성자</span><input type="text" id="nAuthor" value="${esc(f.author || getMyMember())}"></label>
+      </div>
+    </fieldset>
+    <fieldset class="fs">
+      <h3>2. Appearance (외관) & Nose (향)</h3>
+      <div class="g2">
+        <label class="fl"><span class="lb">투명도</span><select id="nAppCl"><option value="Clear" ${f.appClarity==='Clear'?'selected':''}>Clear</option><option value="Hazy" ${f.appClarity==='Hazy'?'selected':''}>Hazy</option></select></label>
+        <label class="fl"><span class="lb">색 강도</span><select id="nAppIn"><option value="Pale" ${f.appIntensity==='Pale'?'selected':''}>Pale</option><option value="Medium" ${f.appIntensity==='Medium'?'selected':''}>Medium</option><option value="Deep" ${f.appIntensity==='Deep'?'selected':''}>Deep</option></select></label>
+      </div>
+      <label class="fl"><span class="lb">향 강도 / 1·2·3차 아로마</span><input type="text" id="nNoseAroma" value="${esc(f.noseAroma || '')}" placeholder="예: 블랙커런트, 시더, 바닐라, 가죽"></label>
+    </fieldset>
+    <fieldset class="fs">
+      <h3>3. Palate (맛)</h3>
+      <div class="g2">
+        <label class="fl"><span class="lb">산도 (Acidity)</span><select id="nAcid">${['Low','Medium-','Medium','Medium+','High'].map(v=>`<option value="${v}" ${f.palAcid===v?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label class="fl"><span class="lb">탄닌 (Tannin)</span><select id="nTan">${['None','Low','Medium-','Medium','Medium+','High'].map(v=>`<option value="${v}" ${f.palTannin===v?'selected':''}>${v}</option>`).join('')}</select></label>
+      </div>
+      <div class="g2">
+        <label class="fl"><span class="lb">바디 (Body)</span><select id="nBody">${['Light','Medium-','Medium','Medium+','Full'].map(v=>`<option value="${v}" ${f.palBody===v?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label class="fl"><span class="lb">여운 (Finish)</span><select id="nFin">${['Short','Medium-','Medium','Medium+','Long'].map(v=>`<option value="${v}" ${f.palFinish===v?'selected':''}>${v}</option>`).join('')}</select></label>
+      </div>
+      <label class="fl"><span class="lb">탄닌 질감 / 풍미 특성</span><input type="text" id="nTanNat" value="${esc(f.palTanninNature || '')}" placeholder="예: ripe, grainy, velvety"></label>
+    </fieldset>
+    <fieldset class="fs">
+      <h3>4. Conclusions (결론 & 메모)</h3>
+      <div class="g2">
+        <label class="fl"><span class="lb">품질 평가</span><select id="nQual">${['Faulty','Poor','Acceptable','Good','Very Good','Outstanding'].map(v=>`<option value="${v}" ${f.quality===v?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label class="fl"><span class="lb">숙성 적합성</span><select id="nAge">${['Drink now','Suitable for bottle ageing','Not suitable for ageing'].map(v=>`<option value="${v}" ${f.ageable===v?'selected':''}>${v}</option>`).join('')}</select></label>
+      </div>
+      <label class="fl"><span class="lb">종합 메모</span><textarea rows="3" id="nMemo" placeholder="BLIC 기준 평가 및 소감">${esc(f.memo || '')}</textarea></label>
+    </fieldset>
+  `, `${isEdit ? `<button type="button" class="btn danger" id="btnDelN">삭제</button>` : ''}<button type="button" class="btn pri" id="btnSaveN">저장하기</button>`);
+
+  $('#btnSaveN', sh).onclick = async () => {
+    const wineName = $('#nWine', sh).value.trim();
+    if (!wineName) { toast('와인명을 입력해 주세요.'); return; }
+    await saveDoc('notes', {
+      ...f,
+      wineName,
+      vintage: $('#nVin', sh).value.trim(),
+      date: $('#nDate', sh).value || today(),
+      score: num($('#nScore', sh).value),
+      author: $('#nAuthor', sh).value.trim() || getMyMember(),
+      appClarity: $('#nAppCl', sh).value,
+      appIntensity: $('#nAppIn', sh).value,
+      noseAroma: $('#nNoseAroma', sh).value.trim(),
+      palAcid: $('#nAcid', sh).value,
+      palTannin: $('#nTan', sh).value,
+      palBody: $('#nBody', sh).value,
+      palFinish: $('#nFin', sh).value,
+      palTanninNature: $('#nTanNat', sh).value.trim(),
+      quality: $('#nQual', sh).value,
+      ageable: $('#nAge', sh).value,
+      memo: $('#nMemo', sh).value.trim(),
+      updatedAt: Date.now()
+    });
+    toast(isEdit ? 'SAT 노트를 수정했습니다.' : 'SAT 노트를 저장했습니다.');
+    close();
+  };
+  const btnDel = $('#btnDelN', sh);
+  if (btnDel) {
+    btnDel.onclick = async () => {
+      if (await confirmDlg('이 SAT 노트를 삭제할까요?', '삭제')) {
+        await delDoc('notes', f.id);
+        close();
+      }
+    };
+  }
 }
 
 /* 완전 복구된 새 와인 등록 / 수정 폼 */
@@ -1359,6 +1470,20 @@ function openSettingsSheet() {
     ${errBanner}
     <label class="fl"><span class="lb">현재 기기 사용자</span><input type="text" id="sMem" value="${esc(getMyMember())}"></label>
     <label class="fl"><span class="lb">Gemini API Key (AI 분석 & 오늘의 상식용)</span><input type="password" id="sKey" value="${esc(cfg.geminiApiKey || '')}" placeholder="AIza..."></label>
+    <div class="fl"><span class="lb">화면 테마</span>
+      <div class="seg" id="sThemeSeg">
+        <button type="button" class="sg" data-th="system" aria-selected="${(S.set.theme||'system')==='system'}">시스템</button>
+        <button type="button" class="sg" data-th="light" aria-selected="${S.set.theme==='light'}">☀️ 라이트</button>
+        <button type="button" class="sg" data-th="dark" aria-selected="${S.set.theme==='dark'}">🌙 다크</button>
+      </div>
+    </div>
+    <div class="fl"><span class="lb">글자 크기</span>
+      <div class="seg" id="sFontSeg">
+        <button type="button" class="sg" data-fs="md" aria-selected="${(cfg.fontScale||'md')==='md'}">기본</button>
+        <button type="button" class="sg" data-fs="lg" aria-selected="${cfg.fontScale==='lg'}">크게</button>
+        <button type="button" class="sg" data-fs="xl" aria-selected="${cfg.fontScale==='xl'}">아주 크게</button>
+      </div>
+    </div>
     <fieldset class="fs" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
       <h3>☁️ Firebase 클라우드 동기화</h3>
       <label class="fl"><span class="lb">셀러 코드 (가족 공통 ID)</span><input type="text" id="sCode" value="${esc(cfg.cellarCode || 'home-cellar-01')}" placeholder="예: home-cellar-01"></label>
@@ -1366,6 +1491,22 @@ function openSettingsSheet() {
       <p class="hint">저장 즉시 기존 클라우드 셀러 데이터를 실시간으로 불러옵니다.</p>
     </fieldset>
     <div class="row gap"><button type="button" class="btn sm" id="btnExp">📤 백업 내보내기</button><button type="button" class="btn sm" id="btnImp">📥 백업 불러오기</button></div>`, `<button type="button" class="btn pri" id="btnSaveSet">저장 및 동기화</button>`);
+
+  let pickedTheme = S.set.theme || 'system';
+  let pickedFont = cfg.fontScale || 'md';
+  $$('#sThemeSeg [data-th]', sh).forEach(b => b.onclick = () => {
+    pickedTheme = b.dataset.th;
+    S.set.theme = pickedTheme;
+    applyUiPrefs();
+    $$('#sThemeSeg [data-th]', sh).forEach(x => x.setAttribute('aria-selected', x === b));
+  });
+  $$('#sFontSeg [data-fs]', sh).forEach(b => b.onclick = () => {
+    pickedFont = b.dataset.fs;
+    savePwaCfg({ ...loadPwaCfg(), fontScale: pickedFont });
+    applyUiPrefs();
+    $$('#sFontSeg [data-fs]', sh).forEach(x => x.setAttribute('aria-selected', x === b));
+  });
+
   $('#btnSaveSet', sh).onclick = async () => {
     let parsedFb = cfg.firebaseConfig || null;
     const rawFb = $('#sFbCfg', sh).value.trim();
@@ -1375,13 +1516,17 @@ function openSettingsSheet() {
     } else {
       parsedFb = null;
     }
+    S.set.theme = pickedTheme;
+    saveLocal();
     savePwaCfg({
       ...cfg,
       memberName: $('#sMem', sh).value.trim() || 'Jason',
       geminiApiKey: $('#sKey', sh).value.trim(),
       cellarCode: $('#sCode', sh).value.trim() || 'home-cellar-01',
+      fontScale: pickedFont,
       firebaseConfig: parsedFb
     });
+    applyUiPrefs();
     renderAll();
     close();
     if (parsedFb) {
@@ -1443,6 +1588,12 @@ document.addEventListener('click', async e => {
     else if (a === 'gowish') { S.tab = 'cellar'; S.vault = 'wish'; try { history.pushState({ mcTab: 'cellar' }, ''); } catch {} renderAll(); }
     else if (a === 'scan') openWineForm();
     else if (a === 'settings') openSettingsSheet();
+    else if (a === 'toggletheme') {
+      S.set.theme = isDarkModeNow() ? 'light' : 'dark';
+      saveLocal();
+      applyUiPrefs();
+      renderBand();
+    }
     else if (a === 'newnote') openNoteForm();
     else if (a === 'togglelbl') { S.showDeckLabel = !S.showDeckLabel; renderBand(); }
     else if (a === 'cancelmove') { S.moveFromSlot = ''; renderBand(); }
@@ -1485,6 +1636,7 @@ window.addEventListener('popstate', () => {
 
 window.addEventListener('scroll', hideSlotPopover, { passive: true });
 loadLocal();
+applyUiPrefs();
 loadCachedAiTips();
 renderAll();
 initFirebase();
