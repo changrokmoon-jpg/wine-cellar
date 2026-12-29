@@ -311,6 +311,10 @@ svg { width: 21px; height: 21px; flex: none; }
 <input type="file" id="inJson" accept=".json,application/json" hidden>
 
 <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -464,16 +468,104 @@ function loadLocal() {
     if (d) { S.wines = d.wines || []; S.notes = d.notes || []; S.set = { ...S.set, ...(d.set || {}) }; }
   } catch {}
 }
+
+let db = null, auth = null, fbApp = null, fbUser = null, unsubs = [];
+function getCellarCode() {
+  return (loadPwaCfg().cellarCode || 'home-cellar-01').trim() || 'home-cellar-01';
+}
+function fbColRef(colName) {
+  if (!db) return null;
+  if (isCanvasEnv) {
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    return collection(db, 'artifacts', appId, 'public', 'data', colName);
+  }
+  return collection(db, 'cellars', getCellarCode(), colName);
+}
+function stopFbListeners() {
+  unsubs.forEach(fn => { try { fn(); } catch {} });
+  unsubs = [];
+}
+async function initFirebase() {
+  stopFbListeners();
+  const cfgObj = isCanvasEnv ? JSON.parse(__firebase_config) : loadPwaCfg().firebaseConfig;
+  if (!cfgObj || !cfgObj.apiKey || !cfgObj.projectId) {
+    S.syncMode = 'local';
+    S.syncState = '🟡 로컬 저장 모드';
+    renderBand();
+    return false;
+  }
+  try {
+    S.syncState = '🔄 클라우드 연결 중…';
+    renderBand();
+    fbApp = initializeApp(cfgObj, isCanvasEnv ? undefined : `mc202_${Date.now()}`);
+    auth = getAuth(fbApp);
+    db = getFirestore(fbApp);
+    if (isCanvasEnv && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+      await signInWithCustomToken(auth, __initial_auth_token);
+    } else {
+      await signInAnonymously(auth);
+    }
+    fbUser = auth.currentUser;
+    if (!fbUser) throw new Error('인증 실패');
+
+    const wRef = fbColRef('wines');
+    const nRef = fbColRef('notes');
+    unsubs.push(onSnapshot(wRef, snap => {
+      S.wines = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      saveLocal();
+      renderAll();
+    }, err => {
+      console.warn('wines sync error:', err);
+      S.syncState = '⚠️ 클라우드 권한 오류';
+      renderBand();
+    }));
+    unsubs.push(onSnapshot(nRef, snap => {
+      S.notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      saveLocal();
+      renderAll();
+    }, err => {
+      console.warn('notes sync error:', err);
+    }));
+    S.syncMode = 'cloud';
+    S.syncState = '🟢 클라우드 동기화';
+    renderBand();
+    return true;
+  } catch (e) {
+    console.warn('Firebase init error:', e);
+    S.syncMode = 'local';
+    S.syncState = '⚠️ 연결 실패 (로컬)';
+    renderBand();
+    return false;
+  }
+}
+
 async function saveDoc(col, obj, skipRender = false) {
   const arr = col === 'wines' ? S.wines : S.notes;
   const i = arr.findIndex(x => x.id === obj.id);
   if (i < 0) arr.push(clone(obj)); else arr[i] = clone(obj);
-  saveLocal(); if (!skipRender) renderAll();
+  saveLocal();
+  if (db && fbUser) {
+    try {
+      await setDoc(doc(fbColRef(col), obj.id), clone(obj), { merge: true });
+    } catch (e) {
+      console.warn('saveDoc cloud error:', e);
+      toast('클라우드 저장 실패 (로컬에 보관됨)');
+    }
+  }
+  if (!skipRender) renderAll();
 }
 async function delDoc(col, id) {
   const arr = col === 'wines' ? S.wines : S.notes;
   const i = arr.findIndex(x => x.id === id); if (i >= 0) arr.splice(i, 1);
-  saveLocal(); renderAll();
+  saveLocal();
+  if (db && fbUser) {
+    try {
+      await deleteDoc(doc(fbColRef(col), id));
+    } catch (e) {
+      console.warn('delDoc cloud error:', e);
+    }
+  }
+  renderAll();
 }
 
 function getAllMembers() {
@@ -628,8 +720,77 @@ function renderRecentCardHtml(list) {
 }
 function renderTipCardHtml() {
   const t = activeTips[tipIdx % activeTips.length] || WINE_TIPS[0];
-  return `<div class="rot-head"><span>🎓 오늘의 와인 상식 <small style="font-weight:500;opacity:.75">(${esc(aiTipsSource)})</small><button type="button" class="rot-ref" data-act="reftips">${aiTipsLoading ? '생성 중…' : '↻ 새 상식'}</button></span><div class="rot-dots">${activeTips.map((_, i) => `<button type="button" class="rot-dot ${i === (tipIdx % activeTips.length) ? 'on' : ''}" data-tidx="${i}"></button>`).join('')}</div></div>
+  return `<div class="rot-head"><span>🎓 오늘의 와인 상식 <small style="font-weight:500;opacity:.75">(${esc(aiTipsSource)})</small><button type="button" class="rot-ref" data-act="reftips">${aiTipsLoading ? '생성 중…' : '↻ 새 상식'}</button><button type="button" class="rot-ref" data-act="searchtip" style="background:var(--wine);color:#fff;border-color:var(--wine)">✨ AI 검색</button></span><div class="rot-dots">${activeTips.map((_, i) => `<button type="button" class="rot-dot ${i === (tipIdx % activeTips.length) ? 'on' : ''}" data-tidx="${i}"></button>`).join('')}</div></div>
     <button type="button" class="tip-card" data-act="tab" data-tab="dict"><span class="tip-badge">${esc(t.tag)}</span><p class="tip-title">${esc(t.title)}</p><p class="tip-body">${esc(t.body)}</p></button>`;
+}
+
+async function openTipAiSearch() {
+  const t = activeTips[tipIdx % activeTips.length] || WINE_TIPS[0];
+  const { sh } = openSheet(`✨ AI 심화 검색 · ${t.title}`, `
+    <div style="padding:12px 14px;border-radius:13px;background:var(--winebg);margin-bottom:14px">
+      <span class="tip-badge">${esc(t.tag)}</span>
+      <p class="tip-title" style="margin-top:4px">${esc(t.title)}</p>
+      <p class="tip-body">${esc(t.body)}</p>
+    </div>
+    <div id="aiSearchResult" style="line-height:1.68;font-size:0.94rem">
+      <div class="ais"><span class="spin"></span>AI가 WSET 심화 정보를 검색·정리하는 중입니다…</div>
+    </div>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+      <div class="lb" style="margin-bottom:6px">이 주제에 대해 더 궁금한 점 물어보기</div>
+      <div class="row gap">
+        <input type="text" id="aiFollowQ" placeholder="예: 대표적인 산지나 와인은?" style="flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px">
+        <button type="button" class="btn pri sm" id="btnAiFollow">질문</button>
+      </div>
+    </div>
+  `);
+
+  const runSearch = async (followUp = '') => {
+    const resBox = $('#aiSearchResult', sh);
+    if (followUp) {
+      resBox.innerHTML += `<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:0.88rem"><b>Q. ${esc(followUp)}</b><div class="ais" style="margin:6px 0 0"><span class="spin"></span>답변 작성 중…</div></div>`;
+    }
+    try {
+      const prompt = followUp
+        ? `당신은 WSET Level 4 Diploma 수석 강사입니다. 앞서 다룬 와인 상식 "${t.title} (${t.body})"와 관련하여 사용자의 추가 질문 "${followUp}"에 대해 한국어로 명확하고 친절하게 답변해 주세요. 인과관계와 실제 와인 예시를 포함하면 좋습니다.`
+        : `당신은 WSET Level 4 Diploma 수석 강사입니다. 아래 와인 상식을 공부하기 좋게 심화 정리해 주세요.
+주제: ${t.tag} - ${t.title}
+내용: ${t.body}
+
+다음 항목으로 깔끔하게 한국어로 작성해 주세요:
+1. 핵심 원리 및 인과관계 (Cause & Effect)
+2. 대표적인 산지 · 품종 · 와인 예시
+3. WSET 시험 및 실전 테이스팅 포인트`;
+      const text = await callGemini({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.4 }
+      });
+      const formatted = esc(text).replace(/\n/g, '<br>');
+      if (followUp) {
+        const last = resBox.lastElementChild;
+        if (last) last.innerHTML = `<b>Q. ${esc(followUp)}</b><div style="margin-top:6px;line-height:1.65">${formatted}</div>`;
+      } else {
+        resBox.innerHTML = `<div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)">${formatted}</div>`;
+      }
+    } catch (e) {
+      const msg = e.message === 'NO_API_KEY'
+        ? '⚠️ 설정(우측 상단 톱니바퀴)에서 Gemini API Key를 먼저 입력해 주세요.'
+        : `⚠️ 검색 실패: ${esc(e.message)}`;
+      if (followUp) {
+        const last = resBox.lastElementChild;
+        if (last) last.innerHTML = `<b>Q. ${esc(followUp)}</b><div style="margin-top:6px;color:var(--warn)">${msg}</div>`;
+      } else {
+        resBox.innerHTML = `<div class="ais">${msg}</div>`;
+      }
+    }
+  };
+
+  runSearch();
+  const inp = $('#aiFollowQ', sh);
+  $('#btnAiFollow', sh).onclick = () => {
+    const q = inp.value.trim(); if (!q) return;
+    inp.value = ''; runSearch(q);
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#btnAiFollow', sh).click(); } };
 }
 
 /* 렌더링 */
@@ -1167,11 +1328,42 @@ function openWineDetail(id) {
 
 function openSettingsSheet() {
   const cfg = loadPwaCfg();
+  const fbJson = cfg.firebaseConfig ? JSON.stringify(cfg.firebaseConfig, null, 2) : '';
   const { sh, close } = openSheet('설정', `
     <label class="fl"><span class="lb">현재 기기 사용자</span><input type="text" id="sMem" value="${esc(getMyMember())}"></label>
     <label class="fl"><span class="lb">Gemini API Key (AI 분석 & 오늘의 상식용)</span><input type="password" id="sKey" value="${esc(cfg.geminiApiKey || '')}" placeholder="AIza..."></label>
-    <div class="row gap"><button type="button" class="btn sm" id="btnExp">📤 백업 내보내기</button><button type="button" class="btn sm" id="btnImp">📥 백업 불러오기</button></div>`, `<button type="button" class="btn pri" id="btnSaveSet">저장</button>`);
-  $('#btnSaveSet', sh).onclick = () => { savePwaCfg({ ...cfg, memberName: $('#sMem', sh).value.trim() || 'Jason', geminiApiKey: $('#sKey', sh).value.trim() }); renderAll(); toast('저장되었습니다.'); close(); };
+    <fieldset class="fs" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+      <h3>☁️ Firebase 클라우드 동기화</h3>
+      <label class="fl"><span class="lb">셀러 코드 (가족 공통 ID)</span><input type="text" id="sCode" value="${esc(cfg.cellarCode || 'home-cellar-01')}" placeholder="예: home-cellar-01"></label>
+      <label class="fl"><span class="lb">Firebase Config JSON</span><textarea rows="5" id="sFbCfg" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'>${esc(fbJson)}</textarea></label>
+      <p class="hint">저장 즉시 기존 클라우드 셀러 데이터를 실시간으로 불러옵니다.</p>
+    </fieldset>
+    <div class="row gap"><button type="button" class="btn sm" id="btnExp">📤 백업 내보내기</button><button type="button" class="btn sm" id="btnImp">📥 백업 불러오기</button></div>`, `<button type="button" class="btn pri" id="btnSaveSet">저장 및 동기화</button>`);
+  $('#btnSaveSet', sh).onclick = async () => {
+    let parsedFb = cfg.firebaseConfig || null;
+    const rawFb = $('#sFbCfg', sh).value.trim();
+    if (rawFb) {
+      try { parsedFb = JSON.parse(rawFb); }
+      catch { toast('Firebase Config JSON 형식이 올바르지 않습니다.'); return; }
+    } else {
+      parsedFb = null;
+    }
+    savePwaCfg({
+      ...cfg,
+      memberName: $('#sMem', sh).value.trim() || 'Jason',
+      geminiApiKey: $('#sKey', sh).value.trim(),
+      cellarCode: $('#sCode', sh).value.trim() || 'home-cellar-01',
+      firebaseConfig: parsedFb
+    });
+    renderAll();
+    close();
+    if (parsedFb) {
+      const ok = await initFirebase();
+      toast(ok ? '🟢 클라우드 동기화가 연결되었습니다.' : '⚠️ 연결에 실패했습니다. 설정을 확인해 주세요.');
+    } else {
+      toast('저장되었습니다.');
+    }
+  };
   $('#btnExp', sh).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ wines: S.wines, notes: S.notes, set: S.set }, null, 2)], { type: 'application/json' })); a.download = `mc202-${today()}.json`; a.click(); };
   $('#btnImp', sh).onclick = () => {
     const inp = $('#inJson'); inp.value = '';
@@ -1228,6 +1420,7 @@ document.addEventListener('click', async e => {
     else if (a === 'togglelbl') { S.showDeckLabel = !S.showDeckLabel; renderBand(); }
     else if (a === 'cancelmove') { S.moveFromSlot = ''; renderBand(); }
     else if (a === 'reftips') { fetchDailyAiTips(true); }
+    else if (a === 'searchtip') { openTipAiSearch(); }
     return;
   }
   const uBtn = e.target.closest('[data-uview]'); if (uBtn) { S.unitView = uBtn.dataset.uview; renderBand(); return; }
@@ -1252,6 +1445,7 @@ window.addEventListener('scroll', hideSlotPopover, { passive: true });
 loadLocal();
 loadCachedAiTips();
 renderAll();
+initFirebase();
 </script>
 </body>
 </html>
