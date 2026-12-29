@@ -491,22 +491,26 @@ async function initFirebase() {
   if (!cfgObj || !cfgObj.apiKey || !cfgObj.projectId) {
     S.syncMode = 'local';
     S.syncState = '🟡 로컬 저장 모드';
+    window._lastFbError = 'Firebase Config JSON이 비어 있거나 apiKey/projectId가 없습니다.';
     renderBand();
     return false;
   }
   try {
     S.syncState = '🔄 클라우드 연결 중…';
+    window._lastFbError = '';
     renderBand();
-    fbApp = initializeApp(cfgObj, isCanvasEnv ? undefined : `mc202_${Date.now()}`);
+    if (!fbApp) {
+      fbApp = initializeApp(cfgObj, isCanvasEnv ? undefined : 'mc202_cloud');
+    }
     auth = getAuth(fbApp);
     db = getFirestore(fbApp);
     if (isCanvasEnv && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
       await signInWithCustomToken(auth, __initial_auth_token);
-    } else {
+    } else if (!auth.currentUser) {
       await signInAnonymously(auth);
     }
     fbUser = auth.currentUser;
-    if (!fbUser) throw new Error('인증 실패');
+    if (!fbUser) throw new Error('익명 인증 실패 (Firebase Authentication에서 Anonymous가 켜져 있는지 확인하세요)');
 
     const wRef = fbColRef('wines');
     const nRef = fbColRef('notes');
@@ -516,6 +520,7 @@ async function initFirebase() {
       renderAll();
     }, err => {
       console.warn('wines sync error:', err);
+      window._lastFbError = err.code || err.message;
       S.syncState = '⚠️ 클라우드 권한 오류';
       renderBand();
     }));
@@ -532,6 +537,7 @@ async function initFirebase() {
     return true;
   } catch (e) {
     console.warn('Firebase init error:', e);
+    window._lastFbError = `${e.code ? e.code + ': ' : ''}${e.message || e}`;
     S.syncMode = 'local';
     S.syncState = '⚠️ 연결 실패 (로컬)';
     renderBand();
@@ -1329,7 +1335,11 @@ function openWineDetail(id) {
 function openSettingsSheet() {
   const cfg = loadPwaCfg();
   const fbJson = cfg.firebaseConfig ? JSON.stringify(cfg.firebaseConfig, null, 2) : '';
+  const errBanner = window._lastFbError
+    ? `<div class="ais" style="background:#fdecec;color:#b42318;margin-bottom:10px"><b>최근 연결 오류:</b> ${esc(window._lastFbError)}</div>`
+    : '';
   const { sh, close } = openSheet('설정', `
+    ${errBanner}
     <label class="fl"><span class="lb">현재 기기 사용자</span><input type="text" id="sMem" value="${esc(getMyMember())}"></label>
     <label class="fl"><span class="lb">Gemini API Key (AI 분석 & 오늘의 상식용)</span><input type="password" id="sKey" value="${esc(cfg.geminiApiKey || '')}" placeholder="AIza..."></label>
     <fieldset class="fs" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
