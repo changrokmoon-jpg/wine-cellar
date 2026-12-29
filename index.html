@@ -421,6 +421,7 @@ const S = {
   cellarFilter: resolveDefaultFilter(_initCfg.cellarDefaultView),
   diaryFilter: resolveDefaultFilter(_initCfg.diaryDefaultView),
   satFilter: resolveDefaultFilter(_initCfg.satDefaultView),
+  typeFilter: 'ALL',
   q: '', nq: '', dq: ''
 };
 
@@ -929,8 +930,16 @@ function renderMemberFilterChips(currentVal) {
     ${members.map(m => `<button type="button" class="chip ${mf === m ? 'on' : ''}" data-mfilter="${esc(m)}">${esc(m)}</button>`).join('')}
   </div>`;
 }
+function renderTypeFilterChips() {
+  const tf = S.typeFilter || 'ALL';
+  return `<div class="chips" style="margin:0 0 10px">
+    <button type="button" class="chip ${tf === 'ALL' ? 'on' : ''}" data-tfilter="ALL">전체 타입</button>
+    ${TKEYS.map(k => `<button type="button" class="chip ${tf === k ? 'on' : ''}" data-tfilter="${k}"><i class="sw" style="--c:${TYPES[k].c}"></i>${esc(TYPES[k].k)}</button>`).join('')}
+  </div>`;
+}
 function renderCellarView() {
   const mf = S.cellarFilter || 'ALL';
+  const tf = S.typeFilter || 'ALL';
   const q = (S.q || '').trim().toLowerCase();
   const cCellar = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0)).reduce((s, w) => s + (+w.qty || 0), 0);
   const cDrunk = S.wines.filter(w => w.vault === 'drunk' || ((w.vault || 'cellar') === 'cellar' && !(+w.qty > 0))).length;
@@ -942,6 +951,7 @@ function renderCellarView() {
       : (v === 'wish');
     if (!inVault) return false;
     if (mf !== 'ALL' && (w.owner || 'Jason') !== mf) return false;
+    if (tf !== 'ALL' && (w.type || 'red') !== tf) return false;
     if (q) {
       const hay = `${w.name||''} ${w.producer||''} ${w.country||''} ${w.region||''} ${w.grapes||''} ${w.vintage||''}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -959,6 +969,10 @@ function renderCellarView() {
       ${S.q ? `<button type="button" class="btn sm ghost" id="btnClearQ">초기화</button>` : ''}
     </div>
     ${renderMemberFilterChips(mf)}
+    <div class="chips" style="margin:-4px 0 10px">
+      <button type="button" class="chip ${tf === 'ALL' ? 'on' : ''}" data-tfilter="ALL">전체 타입</button>
+      ${TKEYS.map(k => `<button type="button" class="chip ${tf === k ? 'on' : ''}" data-tfilter="${k}"><i class="sw" style="--c:${TYPES[k].c}"></i>${esc(TYPES[k].k)}</button>`).join('')}
+    </div>
     <div class="list" id="cellarList">
       ${list.length ? list.map(w => `<div class="cw"><button type="button" class="card" data-open="${esc(w.id)}"><div class="thumb">${w.photo ? `<img src="${esc(w.photo)}" alt="">` : `<div class="b" style="--c:${TYPES[w.type]?.c||'#8b1c3a'}"></div>`}</div><div class="cb"><div class="prod">${esc(w.producer||'')}</div><div class="nm">${esc(w.name)} <span class="vin">${esc(w.vintage||'NV')}</span></div><div class="tags">${w.owner?`<i>👤 ${esc(w.owner)}</i>`:''}${(w.slots||[]).slice(0,1).map(s=>`<span class="loc-jump">${esc(formatSlot(s))}</span>`).join('')}</div></div><div class="vv"><b>${w.vivino?Number(w.vivino).toFixed(1):'—'}</b><small>${won(w.paidPrice??w.marketPrice)}</small></div></button></div>`).join('') : `<div class="empty">표시할 와인이 없습니다.</div>`}
     </div>`;
@@ -1806,6 +1820,8 @@ document.addEventListener('click', async e => {
     else { S.diaryFilter = mfBtn.dataset.mfilter; renderNotesView(); }
     return;
   }
+  const tfBtn = e.target.closest('[data-tfilter]');
+  if (tfBtn) { S.typeFilter = tfBtn.dataset.tfilter; renderCellarView(); return; }
   const mSub = e.target.closest('[data-msub]'); if (mSub) { S.memSub = mSub.dataset.msub; renderNotesView(); return; }
   const sMode = e.target.closest('[data-smode]'); if (sMode) { S.statsMode = sMode.dataset.smode; renderStatsView(); return; }
   const slotBtn = e.target.closest('.inf-cab [data-slot]');
