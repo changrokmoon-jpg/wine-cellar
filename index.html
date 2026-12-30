@@ -60,17 +60,18 @@ svg { width: 21px; height: 21px; flex: none; }
 /* 상단 밴드 */
 .band { background: linear-gradient(180deg, #2b0710 0%, #1c0d12 42%, #141112 100%); color: var(--bink); padding-bottom: 16px; }
 .bh { position: relative; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: 10px; }
-.bh h1 { margin: 0; padding-right: 92px; font: 700 clamp(1.16rem, 4.8vw, 1.38rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; }
-.bh.has-home h1 { padding-right: 156px; }
-.bs { margin: 6px 0 0; color: var(--bmut); font-size: 0.86rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bh h1 { margin: 0; padding-right: 84px; font: 700 clamp(1.14rem, 4.6vw, 1.34rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.bh h1 small { font-size: 0.62rem; font-weight: 600; color: var(--brass); letter-spacing: 0; }
+.bs { margin: 7px 0 0; color: var(--bmut); font-size: 0.8rem; display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+.bs::-webkit-scrollbar { display: none; }
 .bs b { color: var(--bink); font-weight: 700; }
-.sync-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--bink); }
+.sync-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--bink); white-space: nowrap; flex: none; }
 .wset-badge-btn {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   height: 30px; min-width: 72px; padding: 0 4px; border: 0; border-radius: 6px;
   background: transparent !important;
-  cursor: pointer; vertical-align: middle; overflow: hidden;
+  cursor: pointer; vertical-align: middle; overflow: hidden; flex: none;
   box-shadow: 0 2px 6px rgba(0,0,0,.28);
   transition: transform .15s ease, opacity .15s ease;
 }
@@ -86,11 +87,10 @@ svg { width: 21px; height: 21px; flex: none; }
   filter: none !important;
 }
 .top-acts { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: max(12px, 3.6vw); display: flex; align-items: center; gap: 4px; }
-.top-btn { height: 36px; padding: 0 9px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.08); color: var(--bink); font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .gear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; font-size: 1.05rem; }
 
 .unit-seg, .row-seg { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.09); margin: 6px 0 8px; }
-.unit-seg button, .row-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--bmut); font-size: 0.84rem; font-weight: 600; }
+.unit-seg button, .row-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--bmut); font-size: 0.84rem; font-weight: 600; white-space: nowrap; }
 .unit-seg button[aria-selected="true"] { background: var(--wine); color: #fff; }
 .row-seg button[aria-selected="true"] { background: var(--brass); color: #1f1416; }
 
@@ -353,7 +353,7 @@ const won = n => n == null ? '—' : '₩' + Math.round(n).toLocaleString('ko-KR
 
 function getBuildStamp() {
   const d = new Date(document.lastModified || Date.now());
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 let toastTimer = null;
@@ -886,12 +886,12 @@ function renderBand() {
   const totalB = S.wines.filter(w => (w.vault || 'cellar') === 'cellar' && (+w.qty > 0)).reduce((s, w) => s + (+w.qty || 0), 0);
   const slotMap = buildSlotMap();
   const darkNow = isDarkModeNow();
+  const shortSync = S.syncMode === 'cloud' ? '🟢 동기화' : (S.syncState.includes('연결 중') ? '🔄 연결중' : '🟡 로컬');
   $('#band').innerHTML = `<div class="wrap">
-    <div class="bh ${S.tab !== 'home' ? 'has-home' : ''}">
-      <h1>Maison Cave 202 <small style="font-size:0.62rem;font-weight:600;color:var(--brass);vertical-align:middle">v2.9 · ${esc(getBuildStamp())}</small></h1>
-      <p class="bs">${S.tab === 'cellar' ? `<span>보유 <b>${totalB}</b> / 202병</span><span>·</span>` : ''}<span class="sync-pill">👤 ${esc(getMyMember())}</span><span class="sync-pill">${esc(S.syncState)}</span><button type="button" class="wset-badge-btn" data-act="wsetcert" aria-label="WSET Level 3 Award in Wines 인증서 보기" title="WSET Level 3 Award in Wines"><svg class="wset-bg" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="40" rx="6" fill="#FFFFFF"/></svg><img src="Level3 badge.png" alt="WSET Level 3 Award in Wines" onerror="this.style.display='none';this.parentNode.textContent='🏅';"></button></p>
+    <div class="bh">
+      <h1>Maison Cave 202 <small>v2.9 · ${esc(getBuildStamp())}</small></h1>
+      <p class="bs">${S.tab === 'cellar' ? `<span class="sync-pill"><b>${totalB}</b>/202병</span>` : ''}<span class="sync-pill">👤 ${esc(getMyMember())}</span><span class="sync-pill">${shortSync}</span><button type="button" class="wset-badge-btn" data-act="wsetcert" aria-label="WSET Level 3 Award in Wines 인증서 보기" title="WSET Level 3 Award in Wines"><svg class="wset-bg" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="40" rx="6" fill="#FFFFFF"/></svg><img src="Level3 badge.png" alt="WSET Level 3 Award in Wines" onerror="this.style.display='none';this.parentNode.textContent='🏅';"></button></p>
       <div class="top-acts">
-        ${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠 홈</button>` : ''}
         <button type="button" class="gear" data-act="toggletheme" aria-label="${darkNow ? '라이트 모드로 전환' : '다크 모드로 전환'}" title="${darkNow ? '라이트 모드' : '다크 모드'}">${darkNow ? '☀️' : '🌙'}</button>
         <button type="button" class="gear" data-act="settings" aria-label="설정">${ICON.cog}</button>
       </div>
@@ -903,10 +903,10 @@ function renderBand() {
         <button type="button" aria-selected="${S.unitView === 'BOTH'}" data-uview="BOTH">양쪽 비교</button>
       </div>
       <div class="row-seg">
-        <button type="button" aria-selected="${S.rowView === 'FB'}" data-rview="FB">앞·뒷열 전체</button>
-        <button type="button" aria-selected="${S.rowView === 'F'}" data-rview="F">앞열만</button>
-        <button type="button" aria-selected="${S.rowView === 'B'}" data-rview="B">뒷열만</button>
-        <button type="button" data-act="togglelbl">${S.showDeckLabel ? '🖼️ 라벨 ON' : '⭕ 도트'}</button>
+        <button type="button" aria-selected="${S.rowView === 'FB'}" data-rview="FB">전체</button>
+        <button type="button" aria-selected="${S.rowView === 'F'}" data-rview="F">앞열</button>
+        <button type="button" aria-selected="${S.rowView === 'B'}" data-rview="B">뒷열</button>
+        <button type="button" data-act="togglelbl">${S.showDeckLabel ? '🖼️ 라벨' : '⭕ 도트'}</button>
       </div>
       ${S.moveFromSlot ? `<div class="ais" style="margin:6px 0;background:rgba(224,178,87,.2);color:#fff;display:flex;justify-content:space-between;align-items:center"><span>⇄ <b>${esc(formatSlot(S.moveFromSlot))}</b> 이동할 칸을 선택하세요</span><button type="button" class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="cancelmove">취소</button></div>` : ''}
       <div class="cab-grid ${S.unitView === 'BOTH' ? 'both' : ''}">
