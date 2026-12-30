@@ -80,9 +80,6 @@ svg { width: 21px; height: 21px; flex: none; }
   height: 185%; width: auto; max-width: none; object-fit: contain; display: block;
   filter: none !important; forced-color-adjust: none;
 }
-.wset-badge-btn:hover { opacity: .94; }
-.wset-badge-btn:active { transform: scale(.95); }
-.wset-badge-btn img { height: 185%; width: auto; max-width: none; object-fit: contain; display: block; }
 .top-acts { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: max(12px, 3.6vw); display: flex; align-items: center; gap: 4px; }
 .top-btn { height: 36px; padding: 0 9px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.08); color: var(--bink); font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .gear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; font-size: 1.05rem; }
@@ -686,9 +683,13 @@ function parseJsonSafe(raw) {
   throw new Error('AI 응답 JSON 파싱 실패');
 }
 async function analyzeWineWithAI({ frontImg, backImg, queryText, refUrl, refFile }) {
-  const prompt = `당신은 WSET Level 3 수석 소믈리에입니다. 제공된 와인 라벨 사진, 참고 자료, 또는 검색어를 분석해 유효한 JSON으로만 답변하세요.
+  const prompt = `당신은 WSET Level 3 수석 소믈리에이자 와인 스토리텔러입니다. 제공된 와인 라벨 사진, 참고 자료, 또는 검색어를 분석해 유효한 JSON으로만 답변하세요.
+특히 다음 항목을 이름만 적지 말고 한국어로 충실하고 흥미롭게 작성해 주세요:
+- winemaker: ① 와인메이커의 이름과 주요 경력·양조 철학·스타일 ② 포도재배 지역의 핵심 테루아(토양, 고도, 지형)와 기후(해양성/대륙성/지중해성, 강수량, 일교차 등)를 함께 3~4문장으로 간결하고 유익하게 설명
+- anecdote: 유명 일화나 비하인드 스토리, 와이너리 별명·역사
+- labelInfo: 라벨의 그림·문구·등급·상징 등 디자인 정보
 ${queryText ? `검색어/힌트: ${queryText}` : ''} ${refUrl ? `참고 URL: ${refUrl}` : ''}
-{ "name":"", "producer":"", "vintage":"", "type":"red", "country":"", "region":"", "grapes":"", "abv":"", "winFrom":2025, "winTo":2033, "marketPrice":65000, "vivino":4.1, "ws":90, "rp":null, "briefing":"", "pairing":"", "serveTemp":"" }`;
+{ "name":"", "producer":"", "winemaker":"", "vintage":"", "type":"red", "country":"", "region":"", "grapes":"", "abv":"", "winFrom":2025, "winTo":2033, "marketPrice":65000, "vivino":4.1, "ws":90, "rp":null, "briefing":"", "anecdote":"", "labelInfo":"", "pairing":"", "serveTemp":"" }`;
   const parts = [{ text: prompt }];
   if (frontImg?.base64) parts.push({ inline_data: { mime_type: frontImg.mime || 'image/jpeg', data: frontImg.base64 } });
   if (backImg?.base64) parts.push({ inline_data: { mime_type: backImg.mime || 'image/jpeg', data: backImg.base64 } });
@@ -1285,14 +1286,14 @@ function openNoteForm({ note = null } = {}) {
 function openWineForm({ wine = null, presetSlot = '' } = {}) {
   const isEdit = !!wine, me = getMyMember();
   const form = clone(wine) || {
-    id: uid('w_'), name: '', producer: '', vintage: '', type: 'red',
+    id: uid('w_'), name: '', producer: '', winemaker: '', vintage: '', type: 'red',
     country: '', region: '', grapes: '', abv: '',
     vault: 'cellar', qty: 1, slots: presetSlot ? [normSlot(presetSlot)] : [],
     owner: me, drunkDate: today(), drunkPlace: '', drunkOccasion: '', drunkWith: '', broughtBy: '',
     memoryPhotos: [],
     paidPrice: '', marketPrice: '', shop: '', buyDate: today(),
     winFrom: '', winTo: '', vivino: '', ws: '', rp: '',
-    pairing: '', serveTemp: '', briefing: '', photo: '', backPhoto: '', thumbPhoto: '', createdAt: Date.now()
+    pairing: '', serveTemp: '', briefing: '', anecdote: '', labelInfo: '', photo: '', backPhoto: '', thumbPhoto: '', createdAt: Date.now()
   };
   form.memoryPhotos = Array.isArray(form.memoryPhotos) ? form.memoryPhotos : [];
   let frontImg = form.photo ? { dataUrl: form.photo, thumbUrl: form.thumbPhoto || '' } : null;
@@ -1408,6 +1409,9 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
         <label class="fl"><span class="lb">WS / RP 점수</span><div class="row gap"><input type="number" id="fWs" value="${esc(form.ws)}" placeholder="WS"><input type="number" id="fRp" value="${esc(form.rp)}" placeholder="RP"></div></label>
       </div>
       <label class="fl"><span class="lb">소믈리에 브리핑</span><textarea rows="2" id="fBrief">${esc(form.briefing)}</textarea></label>
+      <label class="fl"><span class="lb">와인메이커 · 테루아 · 기후</span><textarea rows="3" id="fMaker" placeholder="와인메이커(이름·경력·철학)와 포도재배 지역의 토양·고도·기후(일교차·강수량 등)">${esc(form.winemaker || '')}</textarea></label>
+      <label class="fl"><span class="lb">유명 일화 · 와이너리 스토리</span><textarea rows="3" id="fAnecdote" placeholder="역사적 배경, 별명, 재미있는 일화">${esc(form.anecdote || '')}</textarea></label>
+      <label class="fl"><span class="lb">라벨 정보 (디자인 · 상징 · 문구)</span><textarea rows="2" id="fLabelInfo" placeholder="라벨 아트워크, 등급 표기, 숨은 의미 등">${esc(form.labelInfo || '')}</textarea></label>
       <label class="fl"><span class="lb">추천 페어링</span><input type="text" id="fPair" value="${esc(form.pairing)}"></label>
     </fieldset>
   `, `<button type="button" class="btn ghost" data-cancel>취소</button><button type="button" class="btn pri" id="btnSaveWine">저장하기</button>`);
@@ -1495,6 +1499,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       const res = await analyzeWineWithAI({ frontImg, backImg, queryText: qText });
       if (res.name) $('#fName', sh).value = res.name;
       if (res.producer) $('#fProd', sh).value = res.producer;
+      if (res.winemaker) $('#fMaker', sh).value = res.winemaker;
       if (res.vintage) $('#fVin', sh).value = res.vintage;
       if (res.country) $('#fCountry', sh).value = res.country;
       if (res.region) $('#fRegion', sh).value = res.region;
@@ -1507,6 +1512,8 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       if (res.winFrom) $('#fWin1', sh).value = res.winFrom;
       if (res.winTo) $('#fWin2', sh).value = res.winTo;
       if (res.briefing) $('#fBrief', sh).value = res.briefing;
+      if (res.anecdote) $('#fAnecdote', sh).value = res.anecdote;
+      if (res.labelInfo) $('#fLabelInfo', sh).value = res.labelInfo;
       if (res.pairing) $('#fPair', sh).value = res.pairing;
       box.textContent = '✨ AI 분석 완료! 내용을 확인한 뒤 저장하기를 눌러 주세요.';
     } catch (e) {
@@ -1519,12 +1526,16 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     const vMode = form.vault || 'cellar';
     await saveDoc('wines', {
       ...form, name, producer: $('#fProd', sh).value.trim(), vintage: $('#fVin', sh).value.trim(),
+      winemaker: $('#fMaker', sh).value.trim(),
       country: $('#fCountry', sh).value.trim(), region: $('#fRegion', sh).value.trim(),
       grapes: $('#fGrapes', sh).value.trim(), abv: $('#fAbv', sh).value.trim(),
       paidPrice: num($('#fPaid', sh).value), marketPrice: num($('#fMkt', sh).value),
       winFrom: num($('#fWin1', sh).value), winTo: num($('#fWin2', sh).value),
       vivino: num($('#fViv', sh).value), ws: num($('#fWs', sh).value), rp: num($('#fRp', sh).value),
-      briefing: $('#fBrief', sh).value.trim(), pairing: $('#fPair', sh).value.trim(),
+      briefing: $('#fBrief', sh).value.trim(),
+      anecdote: $('#fAnecdote', sh).value.trim(),
+      labelInfo: $('#fLabelInfo', sh).value.trim(),
+      pairing: $('#fPair', sh).value.trim(),
       drunkDate: $('#fDrunkDate', sh)?.value || form.drunkDate,
       drunkPlace: $('#fDrunkPlace', sh)?.value.trim() || '',
       drunkOccasion: $('#fDrunkOcc', sh)?.value.trim() || '',
@@ -1579,6 +1590,15 @@ function openWineDetail(id) {
     ${w.briefing ? `<div style="padding:12px 14px;border-radius:13px;background:var(--winebg);margin-bottom:14px">
       <div style="font-size:0.78rem;font-weight:700;color:var(--wine);margin-bottom:4px">소믈리에 브리핑</div>
       <p style="margin:0;font:500 0.96rem/1.55 'Noto Serif KR',serif">${esc(w.briefing)}</p>
+    </div>` : ''}
+
+    ${(w.winemaker || w.anecdote || w.labelInfo) ? `<div style="border-top:1px solid var(--line);padding:12px 0">
+      <h3 style="margin:0 0 8px;font-size:0.95rem">📖 와인메이커 · 테루아 · 스토리 · 라벨 정보</h3>
+      <dl style="display:grid;gap:8px;margin:0;font-size:0.9rem">
+        ${w.winemaker ? `<div><dt class="mut" style="font-size:0.78rem">👤 와인메이커 · 테루아 · 기후</dt><dd style="margin:2px 0 0;line-height:1.58">${esc(w.winemaker)}</dd></div>` : ''}
+        ${w.anecdote ? `<div><dt class="mut" style="font-size:0.78rem">✨ 유명 일화 · 스토리</dt><dd style="margin:2px 0 0;line-height:1.58">${esc(w.anecdote)}</dd></div>` : ''}
+        ${w.labelInfo ? `<div><dt class="mut" style="font-size:0.78rem">🏷️ 라벨 정보</dt><dd style="margin:2px 0 0;line-height:1.58">${esc(w.labelInfo)}</dd></div>` : ''}
+      </dl>
     </div>` : ''}
 
     ${(w.drunkDate || w.drunkPlace || w.drunkOccasion || w.drunkWith || w.broughtBy || (w.memoryPhotos || []).length) ? `<div style="border-top:1px solid var(--line);padding:12px 0">
