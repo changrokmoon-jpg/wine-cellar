@@ -236,6 +236,26 @@ svg { width: 21px; height: 21px; flex: none; }
 .vv b { font-size: 1.12rem; }
 .vv small { font-size: 0.74rem; color: var(--mut); }
 
+/* SAT 리포트 읽기 화면 */
+.sat-card {
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  padding: 13px 14px; margin-bottom: 12px;
+}
+.sat-card h3 {
+  margin: 0 0 10px; font-size: 0.88rem; font-weight: 700; color: var(--wine);
+  letter-spacing: 0.03em; display: flex; align-items: center; justify-content: space-between;
+}
+.sat-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; margin: 0; }
+.sat-dl dt { font-size: 0.75rem; color: var(--mut); font-weight: 600; }
+.sat-dl dd { margin: 2px 0 0; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+.sat-full { grid-column: 1 / -1; }
+.sat-score-box {
+  min-width: 68px; text-align: center; padding: 8px 12px; border-radius: 13px;
+  background: var(--wine); color: var(--wink); flex: none;
+}
+.sat-score-box b { display: block; font-size: 1.4rem; line-height: 1.1; }
+.sat-score-box small { font-size: 0.7rem; opacity: .88; }
+
 /* 설정 폴딩 (details) */
 details.fold {
   border: 1px solid var(--line); border-radius: 14px; background: var(--card);
@@ -1261,6 +1281,91 @@ const WSET_LEXICON = {
   }
 };
 
+function renderTagChips(text) {
+  const parts = String(text || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return `<span class="mut">—</span>`;
+  return `<div class="chips" style="margin-top:4px">${parts.map(p => `<span class="chip on">${esc(p)}</span>`).join('')}</div>`;
+}
+
+/* SAT 노트 읽기 전용 시음 리포트 화면 */
+function openNoteDetail(id) {
+  const n = S.notes.find(x => x.id === id);
+  if (!n) return;
+  const { sh, close } = openSheet(n.wineName || 'SAT 시음 노트', `
+    <div class="row between gap" style="align-items:flex-start;margin-bottom:14px">
+      <div style="flex:1">
+        <div class="prod">${esc(n.date || '—')} · 👤 ${esc(n.author || getMyMember())}</div>
+        <h2 style="margin:2px 0 0;font:700 1.32rem/1.3 'Noto Serif KR',serif">${esc(n.wineName || '무제 SAT 노트')} <span class="vin">${esc(n.vintage || 'NV')}</span></h2>
+      </div>
+      <div class="sat-score-box">
+        <b>${n.score ?? '—'}</b>
+        <small>/ 100</small>
+      </div>
+    </div>
+
+    <div class="sat-card">
+      <h3>APPEARANCE (외관)</h3>
+      <dl class="sat-dl">
+        <div><dt>Clarity</dt><dd>${esc(n.appClarity || '—')}</dd></div>
+        <div><dt>Intensity</dt><dd>${esc(n.appIntensity || '—')}</dd></div>
+        <div><dt>Colour</dt><dd>${esc(n.appColor || '—')}</dd></div>
+        <div><dt>Other observations</dt><dd>${esc(n.appOther || '—')}</dd></div>
+      </dl>
+    </div>
+
+    <div class="sat-card">
+      <h3>NOSE (향)</h3>
+      <dl class="sat-dl">
+        <div><dt>Condition</dt><dd>${esc(n.noseCond || '—')}</dd></div>
+        <div><dt>Intensity</dt><dd>${esc(n.noseInt || '—')}</dd></div>
+        <div class="sat-full"><dt>Development</dt><dd>${esc(n.noseDev || '—')}</dd></div>
+        <div class="sat-full"><dt>Aroma characteristics</dt><dd>${renderTagChips(n.noseAroma)}</dd></div>
+      </dl>
+    </div>
+
+    <div class="sat-card">
+      <h3>PALATE (맛)</h3>
+      <dl class="sat-dl">
+        <div><dt>Sweetness</dt><dd>${esc(n.palSweet || '—')}</dd></div>
+        <div><dt>Acidity</dt><dd>${esc(n.palAcid || '—')}</dd></div>
+        <div><dt>Tannin</dt><dd>${esc(n.palTannin || '—')}${n.palTanninNature ? ` (${esc(n.palTanninNature)})` : ''}</dd></div>
+        <div><dt>Alcohol</dt><dd>${esc(n.palAlc || '—')}</dd></div>
+        <div><dt>Body</dt><dd>${esc(n.palBody || '—')}</dd></div>
+        <div><dt>Mousse</dt><dd>${esc(n.palMousse || '—')}</dd></div>
+        <div><dt>Flavour intensity</dt><dd>${esc(n.palFlavInt || '—')}</dd></div>
+        <div><dt>Finish</dt><dd>${esc(n.palFinish || '—')}</dd></div>
+        <div class="sat-full"><dt>Flavour characteristics</dt><dd>${renderTagChips(n.palFlav)}</dd></div>
+      </dl>
+    </div>
+
+    <div class="sat-card">
+      <h3>CONCLUSIONS (결론 · 품질 & 숙성)</h3>
+      <dl class="sat-dl">
+        <div><dt>Quality level</dt><dd>${esc(n.quality || '—')}</dd></div>
+        <div class="sat-full"><dt>Readiness / Ageing potential</dt><dd>${esc(n.readiness || '—')}</dd></div>
+        ${n.memo ? `<div class="sat-full"><dt>종합 메모 (BLIC 등)</dt><dd style="font-weight:500;line-height:1.6;white-space:pre-line">${esc(n.memo)}</dd></div>` : ''}
+      </dl>
+    </div>
+  `, `
+    <button type="button" class="btn danger" id="btnDelND">삭제</button>
+    <button type="button" class="btn pri" id="btnEditND">수정</button>
+  `);
+
+  $('#btnEditND', sh).onclick = () => {
+    close();
+    setTimeout(() => openNoteForm({ note: n }), 60);
+  };
+  $('#btnDelND', sh).onclick = async () => {
+    if (await confirmDlg('이 SAT 노트를 삭제할까요?', '계속')) {
+      if (await confirmDlg('⚠️ 최종 확인: 삭제된 SAT 노트는 되돌릴 수 없습니다. 완전히 삭제할까요?', '완전 삭제')) {
+        await delDoc('notes', n.id);
+        toast('SAT 노트를 삭제했습니다.');
+        close();
+      }
+    }
+  };
+}
+
 function openNoteForm({ note = null } = {}) {
   const isEdit = !!(note && S.notes.some(x => x.id === note.id));
   const f = clone(note) || {
@@ -1812,8 +1917,9 @@ function openWineDetail(id) {
     toast(`📍 ${formatSlot(sid)}`);
   });
   $$('[data-dnid]', sh).forEach(b => b.onclick = () => {
-    const n = S.notes.find(x => x.id === b.dataset.dnid);
-    if (n) { close(); setTimeout(() => openNoteForm({ note: n }), 60); }
+    const nid = b.dataset.dnid;
+    close();
+    setTimeout(() => openNoteDetail(nid), 60);
   });
   $('#qMinus', sh).onclick = async () => {
     const nq = Math.max(0, (+w.qty || 0) - 1);
@@ -2120,7 +2226,7 @@ document.addEventListener('click', async e => {
     return;
   }
   const openEl = e.target.closest('[data-open]'); if (openEl) { openWineDetail(openEl.dataset.open); return; }
-  const openNote = e.target.closest('[data-opennote]'); if (openNote) { const n = S.notes.find(x=>x.id===openNote.dataset.opennote); if (n) openNoteForm({ note: n }); }
+  const openNote = e.target.closest('[data-opennote]'); if (openNote) { openNoteDetail(openNote.dataset.opennote); }
 });
 
 window.addEventListener('popstate', () => {
