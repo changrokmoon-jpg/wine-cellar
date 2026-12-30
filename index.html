@@ -1222,19 +1222,75 @@ function openSlotPicker({ wineId, maxQty, initialSlots, onDone }) {
   $('#btnPickOk', sh).onclick = () => { onDone(picked); close(); };
 }
 
-/* WSET Level 4 SAT 테이스팅 노트 폼 */
+/* WSET Level 3 공식 SAT 테이스팅 노트 & Wine-Lexicon 폼 */
+const WSET_LEXICON = {
+  primary: {
+    label: 'Primary (1차 · 품종/발효)',
+    clusters: {
+      'Floral': ['acacia', 'honeysuckle', 'chamomile', 'elderflower', 'geranium', 'blossom', 'rose', 'violet'],
+      'Green fruit': ['apple', 'gooseberry', 'pear', 'pear drop', 'quince', 'grape'],
+      'Citrus fruit': ['grapefruit', 'lemon', 'lime', 'orange peel', 'lemon peel'],
+      'Stone fruit': ['peach', 'apricot', 'nectarine'],
+      'Tropical fruit': ['banana', 'lychee', 'mango', 'melon', 'passion fruit', 'pineapple'],
+      'Red fruit': ['redcurrant', 'cranberry', 'raspberry', 'strawberry', 'red cherry', 'red plum'],
+      'Black fruit': ['blackcurrant', 'blackberry', 'bramble', 'blueberry', 'black cherry', 'black plum'],
+      'Dried/cooked fruit': ['fig', 'prune', 'raisin', 'sultana', 'kirsch', 'jamminess', 'baked/stewed fruits'],
+      'Herbaceous': ['green bell pepper', 'grass', 'tomato leaf', 'asparagus', 'blackcurrant leaf'],
+      'Herbal': ['eucalyptus', 'mint', 'medicinal', 'lavender', 'fennel', 'dill'],
+      'Pungent spice': ['black/white pepper', 'liquorice'],
+      'Other': ['flint', 'wet stones', 'wet wool']
+    }
+  },
+  secondary: {
+    label: 'Secondary (2차 · 양조/숙성)',
+    clusters: {
+      'Yeast (lees, autolysis)': ['biscuit', 'bread', 'toast', 'pastry', 'brioche', 'bread dough', 'cheese'],
+      'MLF': ['butter', 'cheese', 'cream'],
+      'Oak': ['vanilla', 'cloves', 'nutmeg', 'coconut', 'butterscotch', 'toast', 'cedar', 'charred wood', 'smoke', 'chocolate', 'coffee', 'resinous']
+    }
+  },
+  tertiary: {
+    label: 'Tertiary (3차 · 숙성/산화)',
+    clusters: {
+      'Deliberate oxidation': ['almond', 'marzipan', 'hazelnut', 'walnut', 'chocolate', 'coffee', 'toffee', 'caramel'],
+      'Fruit dev. (white)': ['dried apricot', 'marmalade', 'dried apple', 'dried banana'],
+      'Fruit dev. (red)': ['fig', 'prune', 'tar', 'dried blackberry', 'dried cranberry', 'cooked blackberry', 'cooked red plum'],
+      'Bottle age (white)': ['petrol', 'kerosene', 'cinnamon', 'ginger', 'nutmeg', 'toast', 'nutty', 'mushroom', 'hay', 'honey'],
+      'Bottle age (red)': ['leather', 'forest floor', 'earth', 'mushroom', 'game', 'tobacco', 'vegetal', 'wet leaves', 'savoury', 'meaty', 'farmyard']
+    }
+  }
+};
+
 function openNoteForm({ note = null } = {}) {
   const isEdit = !!(note && S.notes.some(x => x.id === note.id));
   const f = clone(note) || {
     id: uid('n_'), wineId: '', wineName: '', vintage: '', author: getMyMember(),
     date: today(), type: 'red', score: 88, memo: '',
-    appClarity: 'Clear', appIntensity: 'Medium', appColor: '',
-    noseCond: 'Clean', noseInt: 'Medium', noseAroma: '',
-    palSweet: 'Dry', palAcid: 'Medium', palTannin: 'Medium', palTanninNature: '',
-    palAlc: 'Medium', palBody: 'Medium', palFlavInt: 'Medium', palFlav: '', palFinish: 'Medium',
-    quality: 'Good', readiness: 'Drink now', ageable: ''
+    appClarity: 'clear', appIntensity: 'medium', appColor: 'ruby', appOther: '',
+    noseCond: 'clean', noseInt: 'medium', noseAroma: '', noseDev: 'youthful',
+    palSweet: 'dry', palAcid: 'medium', palTannin: 'medium', palTanninNature: '',
+    palAlc: 'medium', palBody: 'medium', palMousse: '', palFlavInt: 'medium', palFlav: '', palFinish: 'medium',
+    quality: 'good', readiness: 'can drink now, but has potential for ageing'
   };
-  const { sh, close } = openSheet(isEdit ? 'SAT 노트 수정' : '새 SAT 노트', `
+
+  const optHtml = (list, cur) => list.map(v => `<option value="${esc(v)}" ${String(cur || '').toLowerCase() === v.toLowerCase() ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const renderLexChips = (targetInputId) => Object.entries(WSET_LEXICON).map(([k, grp]) => `
+    <details style="margin:6px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden">
+      <summary style="padding:7px 10px;font-size:0.82rem;font-weight:700;cursor:pointer;list-style:none">${esc(grp.label)}</summary>
+      <div style="padding:6px 10px 10px;border-top:1px solid var(--line);display:grid;gap:6px">
+        ${Object.entries(grp.clusters).map(([cName, words]) => `
+          <div>
+            <div style="font-size:0.74rem;color:var(--mut);font-weight:700;margin-bottom:3px">${esc(cName)}</div>
+            <div class="chips" style="gap:4px">
+              ${words.map(w => `<button type="button" class="chip" style="min-height:26px;padding:2px 8px;font-size:0.74rem" data-lex-target="${targetInputId}" data-lex-word="${esc(w)}">+ ${esc(w)}</button>`).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </details>
+  `).join('');
+
+  const { sh, close } = openSheet(isEdit ? 'SAT 노트 수정' : '새 SAT 노트 (WSET L3)', `
     <fieldset class="fs">
       <h3>1. 기본 정보</h3>
       <label class="fl"><span class="lb">와인명 *</span><input type="text" id="nWine" value="${esc(f.wineName || '')}" placeholder="예: Paul Hobbs Cabernet Sauvignon"></label>
@@ -1247,35 +1303,79 @@ function openNoteForm({ note = null } = {}) {
         <label class="fl"><span class="lb">작성자</span><input type="text" id="nAuthor" value="${esc(f.author || getMyMember())}"></label>
       </div>
     </fieldset>
+
     <fieldset class="fs">
-      <h3>2. Appearance (외관) & Nose (향)</h3>
+      <h3>2. APPEARANCE (외관)</h3>
       <div class="g2">
-        <label class="fl"><span class="lb">투명도</span><select id="nAppCl"><option value="Clear" ${f.appClarity==='Clear'?'selected':''}>Clear</option><option value="Hazy" ${f.appClarity==='Hazy'?'selected':''}>Hazy</option></select></label>
-        <label class="fl"><span class="lb">색 강도</span><select id="nAppIn"><option value="Pale" ${f.appIntensity==='Pale'?'selected':''}>Pale</option><option value="Medium" ${f.appIntensity==='Medium'?'selected':''}>Medium</option><option value="Deep" ${f.appIntensity==='Deep'?'selected':''}>Deep</option></select></label>
+        <label class="fl"><span class="lb">Clarity (투명도)</span><select id="nAppCl">${optHtml(['clear', 'hazy (faulty?)'], f.appClarity || 'clear')}</select></label>
+        <label class="fl"><span class="lb">Intensity (색 강도)</span><select id="nAppIn">${optHtml(['pale', 'medium', 'deep'], f.appIntensity || 'medium')}</select></label>
       </div>
-      <label class="fl"><span class="lb">향 강도 / 1·2·3차 아로마</span><input type="text" id="nNoseAroma" value="${esc(f.noseAroma || '')}" placeholder="예: 블랙커런트, 시더, 바닐라, 가죽"></label>
+      <div class="g2">
+        <label class="fl"><span class="lb">Colour (색상)</span><select id="nAppCol">
+          <optgroup label="White">${optHtml(['lemon-green', 'lemon', 'gold', 'amber', 'brown'], f.appColor)}</optgroup>
+          <optgroup label="Rosé">${optHtml(['pink', 'salmon', 'orange'], f.appColor)}</optgroup>
+          <optgroup label="Red">${optHtml(['purple', 'ruby', 'garnet', 'tawny', 'brown'], f.appColor)}</optgroup>
+        </select></label>
+        <label class="fl"><span class="lb">Other observations</span><input type="text" id="nAppOth" value="${esc(f.appOther || '')}" placeholder="legs/tears, deposit, bubbles"></label>
+      </div>
     </fieldset>
+
     <fieldset class="fs">
-      <h3>3. Palate (맛)</h3>
+      <h3>3. NOSE (향)</h3>
       <div class="g2">
-        <label class="fl"><span class="lb">산도 (Acidity)</span><select id="nAcid">${['Low','Medium-','Medium','Medium+','High'].map(v=>`<option value="${v}" ${f.palAcid===v?'selected':''}>${v}</option>`).join('')}</select></label>
-        <label class="fl"><span class="lb">탄닌 (Tannin)</span><select id="nTan">${['None','Low','Medium-','Medium','Medium+','High'].map(v=>`<option value="${v}" ${f.palTannin===v?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label class="fl"><span class="lb">Condition (상태)</span><select id="nNoseCond">${optHtml(['clean', 'unclean (faulty?)'], f.noseCond || 'clean')}</select></label>
+        <label class="fl"><span class="lb">Intensity (향 강도)</span><select id="nNoseInt">${optHtml(['light', 'medium(-)', 'medium', 'medium(+)', 'pronounced'], f.noseInt || 'medium')}</select></label>
       </div>
-      <div class="g2">
-        <label class="fl"><span class="lb">바디 (Body)</span><select id="nBody">${['Light','Medium-','Medium','Medium+','Full'].map(v=>`<option value="${v}" ${f.palBody===v?'selected':''}>${v}</option>`).join('')}</select></label>
-        <label class="fl"><span class="lb">여운 (Finish)</span><select id="nFin">${['Short','Medium-','Medium','Medium+','Long'].map(v=>`<option value="${v}" ${f.palFinish===v?'selected':''}>${v}</option>`).join('')}</select></label>
-      </div>
-      <label class="fl"><span class="lb">탄닌 질감 / 풍미 특성</span><input type="text" id="nTanNat" value="${esc(f.palTanninNature || '')}" placeholder="예: ripe, grainy, velvety"></label>
+      <label class="fl"><span class="lb">Development (숙성 정도)</span><select id="nNoseDev">${optHtml(['youthful', 'developing', 'fully developed', 'tired/past its best'], f.noseDev || 'youthful')}</select></label>
+      <label class="fl"><span class="lb">Aroma characteristics (1·2·3차 아로마)</span><textarea rows="2" id="nNoseAroma" placeholder="아래 Wine-Lexicon 칩을 눌러 빠르게 추가할 수 있습니다">${esc(f.noseAroma || '')}</textarea></label>
+      ${renderLexChips('nNoseAroma')}
     </fieldset>
+
     <fieldset class="fs">
-      <h3>4. Conclusions (결론 & 메모)</h3>
+      <h3>4. PALATE (맛)</h3>
       <div class="g2">
-        <label class="fl"><span class="lb">품질 평가</span><select id="nQual">${['Faulty','Poor','Acceptable','Good','Very Good','Outstanding'].map(v=>`<option value="${v}" ${f.quality===v?'selected':''}>${v}</option>`).join('')}</select></label>
-        <label class="fl"><span class="lb">숙성 적합성</span><select id="nAge">${['Drink now','Suitable for bottle ageing','Not suitable for ageing'].map(v=>`<option value="${v}" ${f.ageable===v?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label class="fl"><span class="lb">Sweetness (당도)</span><select id="nSweet">${optHtml(['dry', 'off-dry', 'medium-dry', 'medium-sweet', 'sweet', 'luscious'], f.palSweet || 'dry')}</select></label>
+        <label class="fl"><span class="lb">Acidity (산도)</span><select id="nAcid">${optHtml(['low', 'medium(-)', 'medium', 'medium(+)', 'high'], f.palAcid || 'medium')}</select></label>
       </div>
-      <label class="fl"><span class="lb">종합 메모</span><textarea rows="3" id="nMemo" placeholder="BLIC 기준 평가 및 소감">${esc(f.memo || '')}</textarea></label>
+      <div class="g2">
+        <label class="fl"><span class="lb">Tannin (탄닌)</span><select id="nTan">${optHtml(['none', 'low', 'medium(-)', 'medium', 'medium(+)', 'high'], f.palTannin || 'medium')}</select></label>
+        <label class="fl"><span class="lb">Alcohol (알코올)</span><select id="nAlc">${optHtml(['low', 'medium', 'high', 'fortified: low', 'fortified: medium', 'fortified: high'], f.palAlc || 'medium')}</select></label>
+      </div>
+      <div class="g2">
+        <label class="fl"><span class="lb">Body (바디)</span><select id="nBody">${optHtml(['light', 'medium(-)', 'medium', 'medium(+)', 'full'], f.palBody || 'medium')}</select></label>
+        <label class="fl"><span class="lb">Mousse (기포 · 스파클링)</span><select id="nMousse">${optHtml(['', 'delicate', 'creamy', 'aggressive'], f.palMousse || '')}</select></label>
+      </div>
+      <div class="g2">
+        <label class="fl"><span class="lb">Flavour intensity (풍미 강도)</span><select id="nFlavInt">${optHtml(['light', 'medium(-)', 'medium', 'medium(+)', 'pronounced'], f.palFlavInt || 'medium')}</select></label>
+        <label class="fl"><span class="lb">Finish (여운)</span><select id="nFin">${optHtml(['short', 'medium(-)', 'medium', 'medium(+)', 'long'], f.palFinish || 'medium')}</select></label>
+      </div>
+      <label class="fl"><span class="lb">탄닌 질감 / 추가 메모</span><input type="text" id="nTanNat" value="${esc(f.palTanninNature || '')}" placeholder="예: ripe, grainy, velvety"></label>
+      <label class="fl"><span class="lb">Flavour characteristics (풍미 특성)</span><textarea rows="2" id="nPalFlav" placeholder="아래 Wine-Lexicon 칩으로 빠르게 추가">${esc(f.palFlav || '')}</textarea></label>
+      ${renderLexChips('nPalFlav')}
+    </fieldset>
+
+    <fieldset class="fs">
+      <h3>5. CONCLUSIONS (결론 · 품질 & 숙성)</h3>
+      <label class="fl"><span class="lb">Quality level (품질 평가)</span><select id="nQual">${optHtml(['faulty', 'poor', 'acceptable', 'good', 'very good', 'outstanding'], f.quality || 'good')}</select></label>
+      <label class="fl"><span class="lb">Level of readiness / potential for ageing</span><select id="nReady">${optHtml(['too young', 'can drink now, but has potential for ageing', 'drink now: not suitable for ageing or further ageing', 'too old'], f.readiness || 'can drink now, but has potential for ageing')}</select></label>
+      <label class="fl"><span class="lb">종합 메모 (BLIC 등)</span><textarea rows="3" id="nMemo" placeholder="균형(B)·여운(L)·강도(I)·복합미(C) 및 종합 소감">${esc(f.memo || '')}</textarea></label>
     </fieldset>
   `, `${isEdit ? `<button type="button" class="btn danger" id="btnDelN">삭제</button>` : ''}<button type="button" class="btn pri" id="btnSaveN">저장하기</button>`);
+
+  sh.addEventListener('click', e => {
+    const lexBtn = e.target.closest('[data-lex-word]');
+    if (!lexBtn) return;
+    const target = $('#' + lexBtn.dataset.lexTarget, sh);
+    if (!target) return;
+    const word = lexBtn.dataset.lexWord;
+    const cur = target.value.trim();
+    const parts = cur ? cur.split(',').map(x => x.trim()).filter(Boolean) : [];
+    if (!parts.includes(word)) {
+      parts.push(word);
+      target.value = parts.join(', ');
+    }
+    lexBtn.classList.add('on');
+  });
 
   $('#btnSaveN', sh).onclick = async () => {
     const wineName = $('#nWine', sh).value.trim();
@@ -1289,14 +1389,24 @@ function openNoteForm({ note = null } = {}) {
       author: $('#nAuthor', sh).value.trim() || getMyMember(),
       appClarity: $('#nAppCl', sh).value,
       appIntensity: $('#nAppIn', sh).value,
+      appColor: $('#nAppCol', sh).value,
+      appOther: $('#nAppOth', sh).value.trim(),
+      noseCond: $('#nNoseCond', sh).value,
+      noseInt: $('#nNoseInt', sh).value,
+      noseDev: $('#nNoseDev', sh).value,
       noseAroma: $('#nNoseAroma', sh).value.trim(),
+      palSweet: $('#nSweet', sh).value,
       palAcid: $('#nAcid', sh).value,
       palTannin: $('#nTan', sh).value,
+      palAlc: $('#nAlc', sh).value,
       palBody: $('#nBody', sh).value,
+      palMousse: $('#nMousse', sh).value,
+      palFlavInt: $('#nFlavInt', sh).value,
+      palFlav: $('#nPalFlav', sh).value.trim(),
       palFinish: $('#nFin', sh).value,
       palTanninNature: $('#nTanNat', sh).value.trim(),
       quality: $('#nQual', sh).value,
-      ageable: $('#nAge', sh).value,
+      readiness: $('#nReady', sh).value,
       memo: $('#nMemo', sh).value.trim(),
       updatedAt: Date.now()
     });
@@ -1306,9 +1416,12 @@ function openNoteForm({ note = null } = {}) {
   const btnDel = $('#btnDelN', sh);
   if (btnDel) {
     btnDel.onclick = async () => {
-      if (await confirmDlg('이 SAT 노트를 삭제할까요?', '삭제')) {
-        await delDoc('notes', f.id);
-        close();
+      if (await confirmDlg('이 SAT 노트를 삭제할까요?', '계속')) {
+        if (await confirmDlg('⚠️ 최종 확인: 삭제된 SAT 노트는 되돌릴 수 없습니다. 완전히 삭제할까요?', '완전 삭제')) {
+          await delDoc('notes', f.id);
+          toast('SAT 노트를 삭제했습니다.');
+          close();
+        }
       }
     };
   }
@@ -1465,8 +1578,14 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
   };
   bindFile('#btnFCam', '#inFrontCam', true); bindFile('#btnFGal', '#inFrontGal', true);
   bindFile('#btnBCam', '#inBackCam', false); bindFile('#btnBGal', '#inBackGal', false);
-  $('#btnFDel', sh).onclick = () => { frontImg = null; $('#fPrev', sh).textContent = '앞 라벨 사진'; $('#btnFDel', sh).hidden = true; };
-  $('#btnBDel', sh).onclick = () => { backImg = null; $('#bPrev', sh).textContent = '뒤 라벨(도수·수입사)'; $('#btnBDel', sh).hidden = true; };
+  $('#btnFDel', sh).onclick = async () => {
+    if (!await confirmDlg('앞 라벨 사진을 삭제할까요? (저장 시 최종 반영됩니다)', '사진 삭제')) return;
+    frontImg = null; $('#fPrev', sh).textContent = '앞 라벨 사진'; $('#btnFDel', sh).hidden = true;
+  };
+  $('#btnBDel', sh).onclick = async () => {
+    if (!await confirmDlg('뒤 라벨 사진을 삭제할까요? (저장 시 최종 반영됩니다)', '사진 삭제')) return;
+    backImg = null; $('#bPrev', sh).textContent = '뒤 라벨(도수·수입사)'; $('#btnBDel', sh).hidden = true;
+  };
 
   $$('#fTypes .pill', sh).forEach(b => b.onclick = () => { form.type = b.dataset.t; $$('#fTypes .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('#fOwners .pill', sh).forEach(b => b.onclick = () => { form.owner = b.dataset.own; $$('#fOwners .pill', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -1506,8 +1625,9 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     };
     inp.click();
   };
-  $('#memPhotoList', sh).onclick = e => {
+  $('#memPhotoList', sh).onclick = async e => {
     const btn = e.target.closest('[data-delmem]'); if (!btn) return;
+    if (!await confirmDlg('이 모임·시음 사진을 삭제할까요?', '사진 삭제')) return;
     form.memoryPhotos.splice(Number(btn.dataset.delmem), 1);
     renderMemPhotos();
   };
@@ -1697,6 +1817,10 @@ function openWineDetail(id) {
   });
   $('#qMinus', sh).onclick = async () => {
     const nq = Math.max(0, (+w.qty || 0) - 1);
+    if (nq === 0 && (w.vault || 'cellar') === 'cellar') {
+      const okMove = await confirmDlg(`'${w.name}'의 수량이 0병이 되어 셀러에서 와인 일기로 이동합니다. 계속할까요?`, '이동');
+      if (!okMove) return;
+    }
     const nextSlots = nq === 0 ? [] : (w.slots || []);
     await saveDoc('wines', { ...w, qty: nq, vault: nq === 0 ? 'drunk' : 'cellar', slots: nextSlots, updatedAt: Date.now() });
     w.qty = nq; w.slots = nextSlots; $('#qVal', sh).textContent = `${nq}병`;
@@ -1731,7 +1855,14 @@ function openWineDetail(id) {
   };
   $('#btnEditW', sh).onclick = () => { close(); setTimeout(() => openWineForm({ wine: w }), 60); };
   $('#btnDelW', sh).onclick = async () => {
-    if (await confirmDlg(`'${w.name}'을(를) 삭제할까요?`, '삭제')) { await delDoc('wines', w.id); close(); }
+    const areaLbl = (w.vault || 'cellar') === 'drunk' ? '와인 일기' : (w.vault === 'wish' ? '위시리스트' : '셀러');
+    const step1 = await confirmDlg(`[${areaLbl}] '${w.name} (${w.vintage || 'NV'})'을(를) 삭제하시겠습니까?`, '계속');
+    if (!step1) return;
+    const step2 = await confirmDlg(`⚠️ 최종 확인: 삭제된 데이터는 되돌릴 수 없습니다. '${w.name}'을(를) 완전히 삭제할까요?`, '완전 삭제');
+    if (!step2) return;
+    await delDoc('wines', w.id);
+    toast(`'${w.name}'을(를) 삭제했습니다.`);
+    close();
   };
 }
 
@@ -1899,6 +2030,16 @@ function openSettingsSheet() {
   };
 }
 
+function openImgLightbox(src) {
+  if (!src) return;
+  const lb = document.createElement('div');
+  lb.className = 'img-lb';
+  lb.innerHTML = `<button type="button" class="img-lb-close" aria-label="닫기">✕</button><img src="${esc(src)}" alt="원본 사진">`;
+  const close = () => lb.remove();
+  lb.onclick = e => { if (e.target === lb || e.target.closest('.img-lb-close')) close(); };
+  document.body.appendChild(lb);
+}
+
 async function moveWineSlot(fromRaw, toRaw) {
   const f = normSlot(fromRaw), t = normSlot(toRaw); if (!f || !t || f === t) return;
   const map = buildSlotMap(), src = map.get(f), dst = map.get(t); S.moveFromSlot = '';
@@ -1913,24 +2054,13 @@ async function moveWineSlot(fromRaw, toRaw) {
   }
 }
 
-/* 이미지 전체화면 라이트박스 */
-function openImgLightbox(src) {
-  if (!src) return;
-  const lb = document.createElement('div');
-  lb.className = 'img-lb';
-  lb.innerHTML = `<button type="button" class="img-lb-close" aria-label="닫기">✕</button><img src="${esc(src)}" alt="원본 사진">`;
-  const close = () => lb.remove();
-  lb.onclick = e => { if (e.target === lb || e.target.closest('.img-lb-close')) close(); };
-  document.body.appendChild(lb);
-}
-
-document.addEventListener('click', e => {
-  const img = e.target.closest('.lslot-img img, .gal img, .gal-item img, #memPhotoList img');
-  if (!img || e.target.closest('[data-delmem]') || e.target.closest('.lslot-del')) return;
-  openImgLightbox(img.src);
-});
-
 document.addEventListener('click', async e => {
+  const lbImg = e.target.closest('.lslot-img img, .gal img, .gal-item img, #memPhotoList img');
+  if (lbImg && !e.target.closest('[data-delmem]') && !e.target.closest('.lslot-del')) {
+    openImgLightbox(lbImg.src);
+    return;
+  }
+
   const spInfo = e.target.closest('[data-sp-info]');
   if (spInfo) { hideSlotPopover(); openWineDetail(spInfo.dataset.spInfo); return; }
   const spMove = e.target.closest('[data-sp-move]');
