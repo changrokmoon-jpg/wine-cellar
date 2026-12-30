@@ -65,6 +65,16 @@ svg { width: 21px; height: 21px; flex: none; }
 .bs { margin: 6px 0 0; color: var(--bmut); font-size: 0.86rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bs b { color: var(--bink); font-weight: 700; }
 .sync-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--bink); }
+.wset-badge-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 26px; width: auto; padding: 2px 7px; border: 0; border-radius: 6px;
+  background: #ffffff; cursor: pointer; vertical-align: middle;
+  box-shadow: 0 2px 6px rgba(0,0,0,.28);
+  transition: transform .15s ease, opacity .15s ease;
+}
+.wset-badge-btn:hover { opacity: .94; }
+.wset-badge-btn:active { transform: scale(.95); }
+.wset-badge-btn img { height: 100%; width: auto; object-fit: contain; display: block; }
 .top-acts { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: max(12px, 3.6vw); display: flex; align-items: center; gap: 4px; }
 .top-btn { height: 36px; padding: 0 9px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.08); color: var(--bink); font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .gear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; font-size: 1.05rem; }
@@ -865,7 +875,7 @@ function renderBand() {
   $('#band').innerHTML = `<div class="wrap">
     <div class="bh ${S.tab !== 'home' ? 'has-home' : ''}">
       <h1>Maison Cave 202 <small style="font-size:0.62rem;font-weight:600;color:var(--brass);vertical-align:middle">v2.9 · ${esc(getBuildStamp())}</small></h1>
-      <p class="bs">${S.tab === 'cellar' ? `<span>보유 <b>${totalB}</b> / 202병</span><span>·</span>` : ''}<span class="sync-pill">👤 ${esc(getMyMember())}</span><span class="sync-pill">${esc(S.syncState)}</span></p>
+      <p class="bs">${S.tab === 'cellar' ? `<span>보유 <b>${totalB}</b> / 202병</span><span>·</span>` : ''}<span class="sync-pill">👤 ${esc(getMyMember())}</span><span class="sync-pill">${esc(S.syncState)}</span><button type="button" class="wset-badge-btn" data-act="wsetcert" aria-label="WSET Level 3 Award in Wines 인증서 보기" title="WSET Level 3 Award in Wines"><img src="Level3 badge.png" alt="WSET Level 3 Award in Wines" onerror="this.style.display='none';this.parentNode.textContent='🏅';"></button></p>
       <div class="top-acts">
         ${S.tab !== 'home' ? `<button type="button" class="top-btn" data-act="gohome">🏠 홈</button>` : ''}
         <button type="button" class="gear" data-act="toggletheme" aria-label="${darkNow ? '라이트 모드로 전환' : '다크 모드로 전환'}" title="${darkNow ? '라이트 모드' : '다크 모드'}">${darkNow ? '☀️' : '🌙'}</button>
@@ -1665,6 +1675,24 @@ function openWineDetail(id) {
   };
 }
 
+function openWsetCertSheet() {
+  openSheet('WSET Level 3 Award in Wines', `
+    <div style="background:var(--card);border:1px solid color-mix(in srgb, var(--brass) 55%, var(--line));border-radius:18px;padding:24px 18px;text-align:center">
+      <div style="display:inline-flex;align-items:center;justify-content:center;height:88px;max-width:100%;margin:0 auto 14px;border-radius:16px;background:#fff;padding:10px 18px;box-shadow:0 6px 20px rgba(0,0,0,.18)">
+        <img src="Level3 badge.png" alt="WSET Level 3 Wines Certified" style="height:100%;width:auto;max-width:100%;object-fit:contain" onerror="this.style.display='none';this.parentNode.textContent='🏅';">
+      </div>
+      <div style="font-size:0.78rem;font-weight:700;letter-spacing:.06em;color:var(--gold);margin-bottom:4px">PASS WITH MERIT</div>
+      <h3 style="margin:0;font:700 1.25rem/1.3 'Noto Serif KR',serif">WSET Level 3 Award in Wines</h3>
+      <p style="margin:8px 0 2px;font-weight:700;font-size:0.96rem">CHANG ROK MOON</p>
+      <p class="hint" style="margin:0">11 DECEMBER 2026 · WSA Wine Academy</p>
+      <a href="master.encrypted.pdf" target="_blank" rel="noopener" class="btn pri" style="margin-top:18px">
+        📄 공식 인증서 PDF 열기
+      </a>
+      <p class="hint" style="margin-top:10px">버튼을 누르면 <code>master.encrypted.pdf</code>가 새 탭에서 열립니다.</p>
+    </div>
+  `);
+}
+
 function openSettingsSheet() {
   const cfg = loadPwaCfg();
   const fbJson = cfg.firebaseConfig ? JSON.stringify(cfg.firebaseConfig, null, 2) : '';
@@ -1858,6 +1886,7 @@ document.addEventListener('click', async e => {
     else if (a === 'cancelmove') { S.moveFromSlot = ''; renderBand(); }
     else if (a === 'reftips') { fetchDailyAiTips(true); }
     else if (a === 'searchtip') { openTipAiSearch(); }
+    else if (a === 'wsetcert') { openWsetCertSheet(); }
     return;
   }
   const uBtn = e.target.closest('[data-uview]'); if (uBtn) { S.unitView = uBtn.dataset.uview; renderBand(); return; }
