@@ -68,10 +68,17 @@ svg { width: 21px; height: 21px; flex: none; }
 .wset-badge-btn {
   display: inline-flex; align-items: center; justify-content: center;
   height: 30px; width: auto; padding: 0 8px; border: 0; border-radius: 6px;
-  background: #ffffff !important; cursor: pointer; vertical-align: middle;
-  overflow: hidden;
+  background: #ffffff !important; background-color: #ffffff !important;
+  color-scheme: light only; forced-color-adjust: none;
+  cursor: pointer; vertical-align: middle; overflow: hidden;
   box-shadow: 0 2px 6px rgba(0,0,0,.28);
   transition: transform .15s ease, opacity .15s ease;
+}
+.wset-badge-btn:hover { opacity: .94; }
+.wset-badge-btn:active { transform: scale(.95); }
+.wset-badge-btn img {
+  height: 185%; width: auto; max-width: none; object-fit: contain; display: block;
+  filter: none !important; forced-color-adjust: none;
 }
 .wset-badge-btn:hover { opacity: .94; }
 .wset-badge-btn:active { transform: scale(.95); }
