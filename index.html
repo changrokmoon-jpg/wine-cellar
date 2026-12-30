@@ -67,14 +67,15 @@ svg { width: 21px; height: 21px; flex: none; }
 .sync-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--bink); }
 .wset-badge-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  height: 26px; width: auto; padding: 2px 7px; border: 0; border-radius: 6px;
-  background: #ffffff; cursor: pointer; vertical-align: middle;
+  height: 30px; width: auto; padding: 0 8px; border: 0; border-radius: 6px;
+  background: #ffffff !important; cursor: pointer; vertical-align: middle;
+  overflow: hidden;
   box-shadow: 0 2px 6px rgba(0,0,0,.28);
   transition: transform .15s ease, opacity .15s ease;
 }
 .wset-badge-btn:hover { opacity: .94; }
 .wset-badge-btn:active { transform: scale(.95); }
-.wset-badge-btn img { height: 100%; width: auto; object-fit: contain; display: block; }
+.wset-badge-btn img { height: 185%; width: auto; max-width: none; object-fit: contain; display: block; }
 .top-acts { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: max(12px, 3.6vw); display: flex; align-items: center; gap: 4px; }
 .top-btn { height: 36px; padding: 0 9px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.08); color: var(--bink); font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .gear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--bink); display: grid; place-items: center; font-size: 1.05rem; }
