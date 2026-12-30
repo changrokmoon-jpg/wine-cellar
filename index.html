@@ -917,7 +917,7 @@ function renderBand() {
   const shortSync = S.syncMode === 'cloud' ? '🟢 동기화' : (S.syncState.includes('연결 중') ? '🔄 연결중' : '🟡 로컬');
   $('#band').innerHTML = `<div class="wrap">
     <div class="bh">
-      <h1>Maison Cave 202 <small>v2.9 · ${esc(getBuildStamp())}</small></h1>
+      <h1>Maison Cave 202 <small>v1.0 · ${esc(getBuildStamp())}</small></h1>
       <p class="bs">${S.tab === 'cellar' ? `<span class="sync-pill"><b>${totalB}</b>/202병</span>` : ''}<span class="sync-pill">👤 ${esc(getMyMember())}</span><span class="sync-pill">${shortSync}</span><button type="button" class="wset-badge-btn" data-act="wsetcert" aria-label="WSET Level 3 Award in Wines 인증서 보기" title="WSET Level 3 Award in Wines"><svg class="wset-bg" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="40" rx="6" fill="#FFFFFF"/></svg><img src="Level3 badge.png" alt="WSET Level 3 Award in Wines" onerror="this.style.display='none';this.parentNode.textContent='🏅';"></button></p>
       <div class="top-acts">
         <button type="button" class="gear" data-act="toggletheme" aria-label="${darkNow ? '라이트 모드로 전환' : '다크 모드로 전환'}" title="${darkNow ? '라이트 모드' : '다크 모드'}">${darkNow ? '☀️' : '🌙'}</button>
