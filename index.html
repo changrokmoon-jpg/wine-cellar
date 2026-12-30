@@ -57,7 +57,7 @@ svg { width: 21px; height: 21px; flex: none; }
 .gap { gap: 8px; }
 .wrapr { flex-wrap: wrap; }
 
-/* 상단 밴드 */
+/* 상단 밴드 (슬림 2줄 정리) */
 .band { background: linear-gradient(180deg, #2b0710 0%, #1c0d12 42%, #141112 100%); color: var(--bink); padding-bottom: 16px; }
 .bh { position: relative; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: 10px; }
 .bh h1 { margin: 0; padding-right: 84px; font: 700 clamp(1.14rem, 4.6vw, 1.34rem)/1.25 'Noto Serif KR', serif; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
@@ -308,6 +308,34 @@ details.fold .fold-b { padding: 4px 14px 14px; border-top: 1px solid var(--line)
 #toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translate(-50%, 10px); z-index: 90; background: #1f1416; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 .empty { text-align: center; padding: 26px 12px; color: var(--mut); }
+
+/* 이미지 전체화면 라이트박스 */
+.img-lb {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(8, 3, 5, 0.94);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  cursor: zoom-out;
+  animation: rrFade .18s ease;
+}
+.img-lb img {
+  max-width: 100%; max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.6);
+  cursor: default;
+}
+.img-lb-close {
+  position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 16px;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.35);
+  background: rgba(0,0,0,.6); color: #fff;
+  font-size: 20px; display: grid; place-items: center;
+  z-index: 101;
+}
+.lslot-img img, .gal img, .gal-item img, #memPhotoList img {
+  cursor: zoom-in;
+}
 </style>
 </head>
 <body>
@@ -1080,7 +1108,6 @@ function renderStatsView() {
   const target = isDrunk ? drunkList : cellarList;
   const total = target.reduce((s, w) => s + (isDrunk ? 1 : (+w.qty || 0)), 0), uLbl = isDrunk ? '종' : '병';
 
-  // 타입별 · 국가별 집계 헬퍼
   const byType = new Map();
   const byCountry = new Map();
   for (const w of target) {
@@ -1711,8 +1738,9 @@ function openWineDetail(id) {
 function openWsetCertSheet() {
   openSheet('WSET Level 3 Award in Wines', `
     <div style="background:var(--card);border:1px solid color-mix(in srgb, var(--brass) 55%, var(--line));border-radius:18px;padding:24px 18px;text-align:center">
-      <div style="display:inline-flex;align-items:center;justify-content:center;height:88px;max-width:100%;margin:0 auto 14px;border-radius:16px;background:#fff;padding:10px 18px;box-shadow:0 6px 20px rgba(0,0,0,.18)">
-        <img src="Level3 badge.png" alt="WSET Level 3 Wines Certified" style="height:100%;width:auto;max-width:100%;object-fit:contain" onerror="this.style.display='none';this.parentNode.textContent='🏅';">
+      <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;height:88px;min-width:190px;max-width:100%;margin:0 auto 14px;border-radius:16px;padding:8px 14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18)">
+        <svg viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0"><rect width="200" height="90" rx="16" fill="#FFFFFF"/></svg>
+        <img src="Level3 badge.png" alt="WSET Level 3 Wines Certified" style="position:relative;z-index:1;height:185%;width:auto;max-width:none;object-fit:contain;filter:none !important" onerror="this.style.display='none';this.parentNode.textContent='🏅';">
       </div>
       <div style="font-size:0.78rem;font-weight:700;letter-spacing:.06em;color:var(--gold);margin-bottom:4px">PASS WITH MERIT</div>
       <h3 style="margin:0;font:700 1.25rem/1.3 'Noto Serif KR',serif">WSET Level 3 Award in Wines</h3>
@@ -1884,6 +1912,23 @@ async function moveWineSlot(fromRaw, toRaw) {
     toast(`📍 ${formatSlot(t)} 이동 완료`);
   }
 }
+
+/* 이미지 전체화면 라이트박스 */
+function openImgLightbox(src) {
+  if (!src) return;
+  const lb = document.createElement('div');
+  lb.className = 'img-lb';
+  lb.innerHTML = `<button type="button" class="img-lb-close" aria-label="닫기">✕</button><img src="${esc(src)}" alt="원본 사진">`;
+  const close = () => lb.remove();
+  lb.onclick = e => { if (e.target === lb || e.target.closest('.img-lb-close')) close(); };
+  document.body.appendChild(lb);
+}
+
+document.addEventListener('click', e => {
+  const img = e.target.closest('.lslot-img img, .gal img, .gal-item img, #memPhotoList img');
+  if (!img || e.target.closest('[data-delmem]') || e.target.closest('.lslot-del')) return;
+  openImgLightbox(img.src);
+});
 
 document.addEventListener('click', async e => {
   const spInfo = e.target.closest('[data-sp-info]');
