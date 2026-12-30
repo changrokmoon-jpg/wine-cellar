@@ -314,6 +314,7 @@ details.fold .fold-b { padding: 4px 14px 14px; border-top: 1px solid var(--line)
 <input type="file" id="inBackGal" accept="image/jpeg,image/png,image/webp,image/heic,image/*" hidden>
 <input type="file" id="inRefFile" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,image/*" hidden>
 <input type="file" id="inJson" accept=".json,application/json" hidden>
+<input type="file" id="inMemPhoto" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple hidden>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -1002,6 +1003,10 @@ function renderNotesView() {
       if (!hay.includes(q)) return false;
     }
     return true;
+  }).sort((a, b) => {
+    const dc = String(b.drunkDate || '').localeCompare(String(a.drunkDate || ''));
+    if (dc !== 0) return dc;
+    return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
   });
   const noteList = S.notes.filter(n => {
     if (mf !== 'ALL' && (n.author || 'Jason') !== mf) return false;
@@ -1010,6 +1015,10 @@ function renderNotesView() {
       if (!hay.includes(q)) return false;
     }
     return true;
+  }).sort((a, b) => {
+    const dc = String(b.date || '').localeCompare(String(a.date || ''));
+    if (dc !== 0) return dc;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
   });
   $('#view').innerHTML = `
     <div class="hero-seg">
@@ -1262,10 +1271,12 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     country: '', region: '', grapes: '', abv: '',
     vault: 'cellar', qty: 1, slots: presetSlot ? [normSlot(presetSlot)] : [],
     owner: me, drunkDate: today(), drunkPlace: '', drunkOccasion: '', drunkWith: '', broughtBy: '',
+    memoryPhotos: [],
     paidPrice: '', marketPrice: '', shop: '', buyDate: today(),
     winFrom: '', winTo: '', vivino: '', ws: '', rp: '',
     pairing: '', serveTemp: '', briefing: '', photo: '', backPhoto: '', thumbPhoto: '', createdAt: Date.now()
   };
+  form.memoryPhotos = Array.isArray(form.memoryPhotos) ? form.memoryPhotos : [];
   let frontImg = form.photo ? { dataUrl: form.photo, thumbUrl: form.thumbPhoto || '' } : null;
   let backImg = form.backPhoto ? { dataUrl: form.backPhoto } : null;
 
@@ -1336,6 +1347,13 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
           <label class="fl"><span class="lb">🎁 가져온 분</span><input type="text" id="fBroughtBy" value="${esc(form.broughtBy || '')}"></label>
         </div>
         <label class="fl"><span class="lb">👥 함께한 사람</span><input type="text" id="fDrunkWith" value="${esc(form.drunkWith || '')}"></label>
+        <div class="fl" style="margin-top:8px">
+          <div class="row between" style="margin-bottom:6px">
+            <span class="lb">📸 모임·시음 사진</span>
+            <button type="button" class="btn sm" id="btnAddMemPhoto">+ 사진 추가</button>
+          </div>
+          <div class="chips" id="memPhotoList"></div>
+        </div>
       </div>
     </div>
 
@@ -1409,6 +1427,36 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
     $('#btnPickSlots span', sh).textContent = `칸 선택 (${(form.slots||[]).length})`;
     $('#pickedChips', sh).innerHTML = (form.slots||[]).length ? (form.slots||[]).map(s=>`<span class="chip on">${esc(formatSlot(s))}</span>`).join('') : `<span class="hint" style="margin:0">아직 선택된 칸이 없습니다.</span>`;
   };
+  const renderMemPhotos = () => {
+    const box = $('#memPhotoList', sh);
+    if (!box) return;
+    const list = form.memoryPhotos || [];
+    box.innerHTML = list.length
+      ? list.map((src, i) => `<div style="position:relative;width:68px;height:68px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"><img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover"><button type="button" data-delmem="${i}" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;line-height:1">✕</button></div>`).join('')
+      : `<span class="hint" style="margin:0">첨부된 모임 사진이 없습니다.</span>`;
+  };
+  renderMemPhotos();
+  $('#btnAddMemPhoto', sh).onclick = () => {
+    const inp = $('#inMemPhoto'); inp.value = '';
+    inp.onchange = async () => {
+      const files = Array.from(inp.files || []); if (!files.length) return;
+      for (const f of files) {
+        try {
+          const r = await resizeImage(f, 900, 0.78);
+          (form.memoryPhotos = form.memoryPhotos || []).push(r.dataUrl);
+        } catch {
+          toast('일부 사진 불러오기에 실패했습니다.');
+        }
+      }
+      renderMemPhotos();
+    };
+    inp.click();
+  };
+  $('#memPhotoList', sh).onclick = e => {
+    const btn = e.target.closest('[data-delmem]'); if (!btn) return;
+    form.memoryPhotos.splice(Number(btn.dataset.delmem), 1);
+    renderMemPhotos();
+  };
   $('#btnAutoSlot', sh).onclick = () => {
     const qty = Math.max(1, parseInt($('#fQty', sh).value, 10) || 1);
     const need = Math.max(0, qty - (form.slots||[]).length);
@@ -1464,6 +1512,7 @@ function openWineForm({ wine = null, presetSlot = '' } = {}) {
       drunkOccasion: $('#fDrunkOcc', sh)?.value.trim() || '',
       drunkWith: $('#fDrunkWith', sh)?.value.trim() || '',
       broughtBy: $('#fBroughtBy', sh)?.value.trim() || '',
+      memoryPhotos: form.memoryPhotos || [],
       qty: vMode === 'cellar' ? Math.max(1, parseInt($('#fQty', sh).value, 10) || 1) : 0,
       slots: vMode === 'cellar' ? (form.slots || []) : [],
       photo: frontImg?.dataUrl || '', backPhoto: backImg?.dataUrl || '', thumbPhoto: frontImg?.thumbUrl || '',
@@ -1514,7 +1563,7 @@ function openWineDetail(id) {
       <p style="margin:0;font:500 0.96rem/1.55 'Noto Serif KR',serif">${esc(w.briefing)}</p>
     </div>` : ''}
 
-    ${(w.drunkDate || w.drunkPlace || w.drunkOccasion || w.drunkWith || w.broughtBy) ? `<div style="border-top:1px solid var(--line);padding:12px 0">
+    ${(w.drunkDate || w.drunkPlace || w.drunkOccasion || w.drunkWith || w.broughtBy || (w.memoryPhotos || []).length) ? `<div style="border-top:1px solid var(--line);padding:12px 0">
       <h3 style="margin:0 0 8px;font-size:0.95rem">🥂 와인 일기 · 모임 추억</h3>
       <dl style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0;font-size:0.9rem">
         <div><dt class="mut" style="font-size:0.78rem">📅 마신 날짜</dt><dd style="margin:0;font-weight:600">${esc(w.drunkDate || '—')}</dd></div>
@@ -1523,6 +1572,7 @@ function openWineDetail(id) {
         <div><dt class="mut" style="font-size:0.78rem">🎁 가져온 분</dt><dd style="margin:0;font-weight:600">${esc(w.broughtBy || '—')}</dd></div>
         <div style="grid-column:1 / -1"><dt class="mut" style="font-size:0.78rem">👥 함께한 사람</dt><dd style="margin:0;font-weight:600">${esc(w.drunkWith || '—')}</dd></div>
       </dl>
+      ${(w.memoryPhotos || []).length ? `<div class="gal-grid" style="margin-top:10px;margin-bottom:0">${w.memoryPhotos.map((src, i) => `<div class="gal-item"><span class="gal-tag">추억 ${i + 1}</span><img src="${esc(src)}" alt="모임 사진 ${i + 1}"></div>`).join('')}</div>` : ''}
     </div>` : ''}
 
     <div style="border-top:1px solid var(--line);padding:12px 0">
